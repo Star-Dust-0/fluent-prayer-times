@@ -996,12 +996,21 @@ public sealed partial class MainWindow : Window
 			FlowDirection = FlowDirection.LeftToRight
 		};
 		ControlIds.Set(colorPicker, "AccentColorPicker");
+        var debounce = base.DispatcherQueue.CreateTimer();
+        debounce.Interval = TimeSpan.FromMilliseconds(200);
+        debounce.IsRepeating = false;
+        debounce.Tick += delegate
+        {
+            _s.Accent = $"#{chosen.R:X2}{chosen.G:X2}{chosen.B:X2}";
+            _s.Save();
+        };
         colorPicker.ColorChanged += delegate(ColorPicker s2, ColorChangedEventArgs a2)
 		{
 			chosen = a2.NewColor;
 			changed = true;
 			AccentSwatch.Background = new SolidColorBrush(chosen);
 			ApplyAccentResources(chosen);
+			debounce.Start();
 		};
 		ContentDialog contentDialog = new ContentDialog
 		{

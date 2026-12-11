@@ -142,7 +142,7 @@ public sealed partial class WidgetWindow : Window
 		BuildStyleContent();
 		ApplyLang();
 		ApplyTheme(_s.Theme);
-		base.Title = "Fluent Prayer Times Widget - " + _style;
+		base.Title = _style == "classic" ? "Fluent Prayer Times Widget" : "Fluent Prayer Times Widget - " + _style;
 		try { base.SystemBackdrop = new ActiveAcrylic(); }
 		catch { base.SystemBackdrop = new DesktopAcrylicBackdrop(); }
 
