@@ -97,7 +97,6 @@ internal static class UpdateInstaller
 				await using FileStream output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
 				byte[] buffer = new byte[81920];
 				long done = 0L;
-				long lastReportTick = 0L;
 				int lastPct = -1;
 				while (true)
 				{
@@ -113,11 +112,9 @@ internal static class UpdateInstaller
 					{
 						double pct = Math.Min(100.0, (double)done * 100.0 / (double)total);
 						int pctInt = (int)pct;
-						long nowTick = Environment.TickCount64;
-						if (pctInt >= 100 || (pctInt != lastPct && nowTick - lastReportTick >= 100))
+						if (pctInt >= 100 || pctInt != lastPct)
 						{
 							lastPct = pctInt;
-							lastReportTick = nowTick;
 							progress(pct);
 						}
 					}
