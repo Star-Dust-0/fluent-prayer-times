@@ -14,7 +14,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=out
 OutputBaseFilename=FluentPrayerTimes-v{#AppVersion}-installer-win-x64
-Compression=lzma2/ultra64
+Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 SetupIconFile=publish\app.ico
@@ -24,27 +24,12 @@ UninstallDisplayIcon={app}\FluentPrayerTimes.exe
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-#if FileExists(CompilerPath + "Languages\Arabic.isl")
-Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\French.isl")
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\German.isl")
 Name: "german"; MessagesFile: "compiler:Languages\German.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\Spanish.isl")
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\Turkish.isl")
 Name: "turkish"; MessagesFile: "compiler:Languages\Turkish.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\Russian.isl")
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
-#endif
-#if FileExists(CompilerPath + "Languages\Portuguese.isl")
 Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"
-#endif
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -65,7 +50,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "FluentPrayerTimes"; Flags: uninsdeletevalue
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{%TEMP}\FluentPrayerTimes-update"
+Type: filesandordirs; Name: "{localappdata}\Temp\FluentPrayerTimes-update"
 
 [Messages]
 WelcomeLabel2=This edition includes .NET and Windows App Runtime. No runtime download is required.%n%nFluent Prayer Times v{#AppVersion} — brought to you by Instinct
@@ -116,7 +101,7 @@ begin
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then begin
     AppDataDir := ExpandConstant('{userappdata}\FluentPrayerTimes');
     if DirExists(AppDataDir) then begin
-      if MsgBox('Do you also want to remove your saved Fluent Prayer Times settings and cached prayer times?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then begin
+      if MsgBox('Do you also want to remove your saved Fluent Prayer Times settings and cached prayer times?', mbConfirmation, MB_YESNO) = IDYES then begin
         DelTree(AppDataDir, True, True, True);
       end;
     end;
