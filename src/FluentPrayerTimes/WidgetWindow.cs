@@ -782,7 +782,7 @@ public sealed partial class WidgetWindow : Window
 	{
 		_wantVisible = true;
 		ApplyAppearanceSettings();
-		ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
+		base.AppWindow.Show(false);
 		WindowChrome.Apply(_hwnd);
 	}
 

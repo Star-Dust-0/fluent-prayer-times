@@ -55,7 +55,7 @@ internal sealed class WidgetManager
         {
             foreach (var win in _open.Values.ToList())
             {
-                win.HideWidget();
+                win.Shutdown();
             }
             _open.Clear();
         }
@@ -72,7 +72,7 @@ internal sealed class WidgetManager
                 win = new WidgetWindow(_s, style);
                 win.HiddenByUser = () =>
                 {
-                    _open.Remove(style);
+                    if (_open.Remove(style, out var closing)) closing.Shutdown();
                     _s.ActiveWidgets.Remove(style);
                     if (_open.Count == 0) _s.WidgetVisible = false;
                     _s.Save();
