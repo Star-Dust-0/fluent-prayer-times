@@ -57,6 +57,8 @@ internal sealed class UpdateToast : Window
 
 	private string? _file;
 
+	private bool _closed;
+
 	[DllImport("user32.dll")]
 	private static extern bool ShowWindow(nint h, int cmd);
 
@@ -152,9 +154,12 @@ internal sealed class UpdateToast : Window
 		base.Content = _root;
 		base.Closed += delegate
 		{
+			_closed = true;
 			try
 			{
 				_cts?.Cancel();
+				_cts?.Dispose();
+				_cts = null;
 			}
 			catch
 			{
@@ -175,7 +180,7 @@ internal sealed class UpdateToast : Window
 			button.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
 		}
 		ControlIds.Set(button, "UpdateToastButton" + _btns.Children.Count);
-        button.Click += delegate
+		button.Click += delegate
 		{
 			click();
 		};
@@ -185,6 +190,7 @@ internal sealed class UpdateToast : Window
 
 	private void SetState(string state, string? detail = null)
 	{
+		if (_closed) return;
 		_btns.Children.Clear();
 		_bar.Visibility = ((!(state == "downloading")) ? Visibility.Collapsed : Visibility.Visible);
 		switch (state)
@@ -197,7 +203,7 @@ internal sealed class UpdateToast : Window
 			break;
 		case "ready":
 			_title.Text = L.T("تم التنزيل والتحقق من الملف");
-			_sub.Text = L.T("سي\u064fغلق التطبيق ويكمل المثب\u0651ت التحديث.");
+			_sub.Text = detail ?? L.T("سي\u064fغلق التطبيق ويكمل المثب\u0651ت التحديث.");
 			AddButton(L.T("تثبيت الآن"), InstallNow, accent: true);
 			AddButton(L.T("لاحق\u064bا"), delegate
 			{
@@ -211,14 +217,31 @@ internal sealed class UpdateToast : Window
 			AddButton(L.T("فتح في المتصفح"), OpenInBrowser);
 			break;
 		default:
+		{
 			_title.Text = L.T("تحديث جديد متاح");
-			_sub.Text = L.T("الإصدار ") + _version + L.T(" جاهز للتنزيل");
-			AddButton(L.T("تنزيل وتثبيت"), Begin, accent: true);
-			AddButton(L.T("لاحق\u064bا"), delegate
+			string summary = L.T("الإصدار ") + _version + L.T(" جاهز للتنزيل");
+			if (!string.IsNullOrWhiteSpace(_asset.ReleaseNotes))
 			{
-				Close();
-			});
+				string firstLine = _asset.ReleaseNotes.Split('\n')[0].Trim('#', ' ', '-', '*', '\r');
+				if (firstLine.Length > 72) firstLine = firstLine[..72] + "…";
+				if (firstLine.Length > 0) summary += "\n" + firstLine;
+			}
+			_sub.Text = summary;
+			if (UpdateInstaller.IsPortableInstallation() && !App.TestMode)
+			{
+				AddButton(L.T("فتح في المتصفح"), OpenInBrowser, accent: true);
+				AddButton(L.T("تنزيل المثبّت"), Begin);
+			}
+			else
+			{
+				AddButton(L.T("تنزيل وتثبيت"), Begin, accent: true);
+				AddButton(L.T("لاحق\u064bا"), delegate
+				{
+					Close();
+				});
+			}
 			break;
+		}
 		}
 	}
 
@@ -260,30 +283,38 @@ internal sealed class UpdateToast : Window
 
 	public async void Begin()
 	{
-		if (_cts != null)
+		if (_cts != null || _closed)
 		{
 			return;
 		}
-		CancellationTokenSource cancellationTokenSource = (_cts = new CancellationTokenSource());
+		CancellationTokenSource cts = (_cts = new CancellationTokenSource());
 		SetState("downloading");
 		try
 		{
 			_file = await UpdateInstaller.DownloadAsync(_asset, delegate(double pct)
 			{
-				_bar.Value = pct;
-				_sub.Text = "v" + _version + "  " + (int)pct + "%";
-			}, cancellationTokenSource.Token);
-			_cts = null;
-			SetState("ready");
+				if (_closed) return;
+				DispatcherQueue.TryEnqueue(delegate
+				{
+					if (_closed) return;
+					_bar.Value = pct;
+					_sub.Text = "v" + _version + "  " + (int)pct + "%";
+				});
+			}, cts.Token);
+			if (ReferenceEquals(_cts, cts)) { _cts = null; }
+			cts.Dispose();
+			if (!_closed) SetState("ready");
 		}
 		catch (OperationCanceledException)
 		{
-			_cts = null;
-			SetState("offer");
+			if (ReferenceEquals(_cts, cts)) { _cts = null; }
+			cts.Dispose();
+			if (!_closed) SetState("offer");
 		}
 		catch (Exception ex2)
 		{
-			_cts = null;
+			if (ReferenceEquals(_cts, cts)) { _cts = null; }
+			cts.Dispose();
 			try
 			{
 				Directory.CreateDirectory(App.AppData);
@@ -292,7 +323,10 @@ internal sealed class UpdateToast : Window
 			catch
 			{
 			}
-			SetState("error", (ex2 is InvalidDataException) ? L.T("فشل التحقق من الملف المنز\u0651ل. لم يتم تشغيل أي شيء.") : L.T("لم يكتمل التنزيل. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."));
+			if (!_closed)
+			{
+				SetState("error", (ex2 is InvalidDataException) ? L.T("فشل التحقق من الملف المنز\u0651ل. لم يتم تشغيل أي شيء.") : L.T("لم يكتمل التنزيل. تحقق من اتصالك بالإنترنت وحاول مرة أخرى."));
+			}
 		}
 	}
 
@@ -300,7 +334,7 @@ internal sealed class UpdateToast : Window
 	{
 		try
 		{
-			string file = _file;
+			string? file = _file;
 			if (file == null || !File.Exists(file))
 			{
 				throw new FileNotFoundException();
@@ -315,6 +349,10 @@ internal sealed class UpdateToast : Window
 			});
 			Close();
 		}
+		catch (System.ComponentModel.Win32Exception w32) when (w32.NativeErrorCode == 1223)
+		{
+			if (!_closed) SetState("ready", L.T("تم إلغاء تشغيل المثبّت. يمكنك المحاولة مرة أخرى."));
+		}
 		catch (Exception ex)
 		{
 			try
@@ -325,7 +363,7 @@ internal sealed class UpdateToast : Window
 			{
 			}
 			_cts = null;
-			SetState("error", L.T("فشل التحقق من الملف المنز\u0651ل. لم يتم تشغيل أي شيء."));
+			if (!_closed) SetState("error", L.T("فشل التحقق من الملف المنز\u0651ل. لم يتم تشغيل أي شيء."));
 		}
 	}
 

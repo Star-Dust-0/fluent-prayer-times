@@ -2,46 +2,78 @@
   <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
 </p>
 
-# 🕌 Fluent Prayer Times
+# 🕌 Fluent Prayer Times `v2.0.0`
 ### Prayer times for Windows
 
-**English** · [العربية](README.md)
+**English** · [العربية](README.md) · [v2.0.0 Changelog](release/CHANGELOG-2.0.0.md)
 
-A lightweight prayer times app with a native Windows 11 look (WinUI 3). It lives in the notification area and reminds you of the next prayer and the iqama. The interface is available in 11 languages and follows the Windows language automatically.
+A lightweight, native Windows 11 (WinUI 3) prayer times app that lives in your notification area, reminds you of Adhan, Iqama, and Azkar, and comes with **8 customizable desktop widgets**. Available in 11 languages, automatically following your Windows display language.
 
 *brought to you by app.instinct AI* · Developed by Mohamed Elnaggar
+
+---
+
+## 🎉 Announcing Fluent Prayer Times 2.0.0
+
+Version **2.0.0** is our biggest release yet, overhauling the app, desktop widgets, and installer:
+
+- **🧩 Brand-New Multi-Widget Engine (8 Desktop Widgets):** Run one or multiple widgets simultaneously with **ActiveAcrylic** translucency, 3 display layers (Always on Top, Normal, **Pinned to Desktop behind windows**), **opacity & scale sliders**, **position lock**, **click-through mode**, **free positioning**, and a quick right-click menu.
+- **🧭 Qibla Direction & Extra Islamic Times:** View Qibla bearing and distance to the Kaaba, plus **Imsak, Duha, Midnight, and Last Third of the Night**.
+- **🎚️ Upgraded Audio & Reminders:** Independent **volume control**, smooth **audio fade-in**, **custom Adhan audio file**, **Pre-Adhan reminder** (5–30 min), and **Friday Surah Al-Kahf reminder**.
+- **📿 Digital Tasbih & Enhanced Azkar:** Filter Azkar by category, copy to clipboard, and count with an interactive **Digital Tasbih** (`33 / 100 / ∞`).
+- **📅 Interactive Hijri Calendar & CSV Export:** Click any day to preview its prayer times and occasions, and export the full month to `CSV`.
+- **⚙️ Flexible Calculation & Locations:** Per-prayer **manual minute offsets**, **Hijri date adjustment (`±2` days)**, **24-hour time format**, and **Saved Favorite Locations** for one-click switching.
+- **📦 Improved Installer & In-App Updater:** Preserves previous install directory, supports per-user install without mandatory UAC, multi-language installer UI, optional startup task, portable-edition detection, and release notes preview.
+- **🛠️ 15+ Core Bug Fixes & Performance Improvements:** Full details in [CHANGELOG-2.0.0.md](release/CHANGELOG-2.0.0.md).
+
+---
+
+## 🧩 The 8 Desktop Widgets in v2.0
+
+| Widget | Description |
+|---|---|
+| **1. Enhanced Classic Card** | Next prayer countdown + progress bar + quick Stop Audio button during Adhan |
+| **2. Mini Pill** | Ultra-compact single-line capsule (`Asr • 3:42 PM • 01:15`) |
+| **3. Full Daily Schedule** | All 6 daily prayers in a sleek card with live active-prayer highlight |
+| **4. Solar Arc** | Visual daytime/nighttime arc showing current sun/moon position between Sunrise and Maghrib |
+| **5. Islamic Clock & Hijri Date** | Digital clock + Hijri & Gregorian dates + countdown to the next Islamic occasion |
+| **6. Dhikr & Tasbih Widget** | Rotating dhikr with interactive `+1` Tasbih counter and progress bar |
+| **7. Fasting & Ramadan Widget** | Countdown to Iftar or Imsak with fasting progress bar (Ramadan, Mon/Thu, White Days, Arafah/Ashura) |
+| **8. Slim Edge Dock Bar** | Translucent top bar showing Hijri date, next prayer countdown, and short dhikr (auto-hides in fullscreen) |
+
+---
 
 ## Screenshots
 
 <p align="center">
 <strong>Main window in dark theme</strong><br><br>
 <img src="docs/screenshots/1-main-dark.jpg" alt="Main window in dark theme: daily prayer times and the countdown to the next prayer." width="450"><br><br>
-Daily prayer times and the countdown to the next prayer.
+Daily prayer times, extra Islamic times, Qibla direction, and countdown.
 </p>
 
 <table>
 <tr>
 <td align="center" valign="top" width="50%">
-<strong>Azkar reminder</strong><br><br>
+<strong>Azkar & Digital Tasbih</strong><br><br>
 <img src="docs/screenshots/2-azkar.png" alt="azkar" width="280"><br><br>
-The current dhikr and the reminder interval.
+Categorized dhikr, interactive Tasbih counter, and reminder interval.
 </td>
 <td align="center" valign="top" width="50%">
 <strong>Date converter</strong><br><br>
 <img src="docs/screenshots/3-date-converter.jpg" alt="Date converter: Hijri to Gregorian." width="280"><br><br>
-Convert a Hijri date to Gregorian.
+Convert between Hijri and Gregorian dates.
 </td>
 </tr>
 <tr>
 <td align="center" valign="top" width="50%">
 <strong>Hijri calendar</strong><br><br>
 <img src="docs/screenshots/4-hijri-calendar.jpg" alt="Hijri calendar: days of the month and Islamic occasions, with month arrows." width="280"><br><br>
-Days of the month and Islamic occasions. The month arrows mirror in right-to-left languages.
+Interactive monthly calendar with day prayer preview and CSV export.
 </td>
 <td align="center" valign="top" width="50%">
 <strong>Settings</strong><br><br>
 <img src="docs/screenshots/5-settings.png" alt="settings" width="280"><br><br>
-Language and the Apply changes button, appearance, and accent color.
+Language, appearance, accent color, widget gallery, audio, and calculation settings.
 </td>
 </tr>
 <tr>
@@ -53,76 +85,33 @@ Time left to the next prayer, with the city and prayer time.
 </tr>
 <tr>
 <td colspan="2" align="center">
-<strong>Desktop widget</strong><br><br>
+<strong>Desktop widgets</strong><br><br>
 <img src="docs/screenshots/6-widget.png" alt="widget" width="280"><br><br>
-The next prayer name, its time, and the countdown.
+One of 8 customizable floating desktop widgets.
 </td>
 </tr>
 </table>
 
-## ✨ Features
-
-**Times and reminders**
-- **Next prayer countdown** in hours:minutes, with the Hijri and Gregorian dates.
-- **Adhan and iqama**: when the time comes, "Time for Adhan" shows for one minute, then an iqama countdown, then "Time for Iqama". The iqama delay can be set per prayer.
-- **Adhan and iqama sounds**: default, short, or full, from the notification settings.
-- **Azkar reminder**: the Azkar page sends a short dhikr notification every interval you choose (1 minute or more), from Hisn al-Muslim and the daily azkar books. It can be turned on or off. Azkar texts stay in Arabic in every language.
-- **Any city in the world**: search for a city, detect your location, or enter coordinates, with daylight saving support.
-
-**Calendar and dates**
-- **Hijri calendar**: a monthly calendar with month navigation and a jump back to today. The arrows flip direction in right-to-left languages.
-- **Islamic occasions**: the "Occasions this month" list shows Islamic occasions and their dates (such as the Prophet's birthday and Isra and Mi'raj).
-- **Date converter** between Hijri and Gregorian.
-
-**On your desktop**
-- **Tray icon** with a hover card and a right-click menu. Clicking the icon always opens the main page, not the last page you left.
-- **Floating desktop widget**: drag it anywhere and it snaps to the nearest position.
-- A native Windows 11 window, taller so the content fits.
-
-**Languages and direction**
-- **11 languages**: Arabic, English, French, German, Spanish, Turkish, Urdu, Indonesian, Russian, Portuguese, and Persian. Translations other than Arabic and English are machine-generated.
-- **Language picker** in Settings. "Auto" follows the Windows display language.
-- **Full right-to-left layout** for Arabic, Urdu, and Persian: the sidebar sits on the right, and the title bar mirrors so the title is on the right and the close button on the left.
-- An **Apply changes** button at the top of Settings restarts the app to apply a new language or accent color.
-
-**Appearance**
-- Mica Alt, Mica, or Acrylic backdrop, and a light, dark, or system theme.
-- **App accent color**: preset colors, a custom color from the color picker, and a reset to the default.
-- Run at Windows startup. Works offline after the first download of the times.
-
-**Updates and installation**
-- **Automatic update check** at launch and every six hours, with a notification that downloads the installer inside the app, with a progress bar and a cancel button. Installation starts only after you press "Install now". It can be turned off in Settings. A manual check is available in Settings or from the tray menu.
-- **Modern installer**: an install button, a green progress bar, a done screen, automatic launch after install, an optional desktop shortcut, and a Start menu shortcut.
-- The **About** page shows the actual app version, the app icon, and a **GitHub Repo Link** to the project repository.
-
 ## 📦 Installation
-1. Download `FluentPrayerTimes-vX.Y.Z-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
+1. Download `FluentPrayerTimes-v2.0.0-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
 2. If SmartScreen appears, click **More info** then **Run anyway** (the app is not code-signed).
 
-- **Installer**: installs in Program Files, with an optional desktop shortcut.
-- **Portable**: extract the entire ZIP and run `FluentPrayerTimes.exe`. Keep the files together.
-- **Full**: the portable app and installer in one download.
-
-All downloads include the required runtime files. No separate .NET installation is needed.
+- **Installer**: Modern multi-language installer supporting per-user or all-users installation, optional desktop shortcut, and optional Windows startup.
+- **Portable**: Extract the entire ZIP and run `FluentPrayerTimes.exe`. Keep the files together.
+- **Full**: Portable app and installer in one download.
 
 **Requirements:** Windows 10 (1809 or later) / Windows 11, x64.
 
-Network location is approximate and may reflect your VPN or internet provider. You can select a city or enter coordinates manually.
-
 ## 🕋 Prayer times source
-Times are calculated inside the app, with seconds, for angle-based methods (Egyptian General Authority of Survey, Muslim World League, Karachi, ISNA, Kuwait and custom angles). Prayers are then rounded to the nearest minute and sunrise is rounded down. Other methods, polar places where the sun does not rise or set, the Hijri date and the time zone come from the [Aladhan API](https://aladhan.com/prayer-times-api). The Egyptian General Authority of Survey method is the default in Egypt.
+Times are calculated inside the app, with seconds, for angle-based methods (Egyptian General Authority of Survey, Muslim World League, Karachi, ISNA, Kuwait and custom angles). Prayers are then rounded to the nearest minute and sunrise is rounded down. Other methods, polar places, the Hijri date and the time zone come from the [Aladhan API](https://aladhan.com/prayer-times-api).
 
 ## 📄 License
 [MIT](LICENSE) © Mohamed Elnaggar · brought to you by app.instinct AI
 
 ## Privacy
-
-Your settings and selected location are stored on your device. There is no user account or advertising tracking.
-
+Your settings and selected location are stored locally on your device. There is no user account or advertising tracking.
 - Aladhan receives coordinates, date and calculation settings to fetch prayer times and time zone.
 - BigDataCloud receives coordinates and interface language to find place names.
-- Open-Meteo receives the city search text, interface language and optional country filter.
+- Open-Meteo receives city search text, interface language and optional country filter.
 - Windows requests location permission. If unavailable, ipwho.is then ipinfo.io estimate location from your IP address.
 - GitHub checks releases and downloads updates.
-
-Each contacted service sees the connection's IP address. You can choose a location manually. Supported local calculation methods work offline when coordinates, time zone and calculation settings are known; other methods require downloaded data.

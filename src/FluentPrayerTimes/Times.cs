@@ -124,8 +124,11 @@ public static class Times
 			}
 		}
 		JsonElement property3 = property.GetProperty("date").GetProperty("hijri");
-		string hijri = $"{property3.GetProperty("day").GetString().TrimStart('0')} {Diac.Replace(property3.GetProperty("month").GetProperty("ar").GetString(), "")} {property3.GetProperty("year").GetString()} هـ";
-		string text3 = null;
+		string hijriDay = (property3.GetProperty("day").GetString() ?? "").TrimStart('0');
+		string hijriMonth = Diac.Replace(property3.GetProperty("month").GetProperty("ar").GetString() ?? "", "");
+		string hijriYear = property3.GetProperty("year").GetString() ?? "";
+		string hijri = $"{hijriDay} {hijriMonth} {hijriYear} هـ";
+		string? text3 = null;
 		try
 		{
 			text3 = property.GetProperty("meta").GetProperty("timezone").GetString();
@@ -151,7 +154,7 @@ public static class Times
 			double? num4 = OffsetHours(s, text3, d);
 			double? customFajr = ((num == 99) ? new double?(s.FajrAngle) : ((double?)null));
 			double? customIsha = ((num == 99) ? new double?(s.IshaAngle) : ((double?)null));
-			Dictionary<string, string> dictionary2 = ((!num4.HasValue) ? null : SolarCalc.Compute(d, l.Lat, l.Lon, num4.Value, num, customFajr, customIsha, (num2 != 1) ? 1 : 2, num3));
+			Dictionary<string, string>? dictionary2 = ((!num4.HasValue) ? null : SolarCalc.Compute(d, l.Lat, l.Lon, num4.Value, num, customFajr, customIsha, (num2 != 1) ? 1 : 2, num3));
 			if (dictionary2 != null)
 			{
 				dictionary = dictionary2;
@@ -211,7 +214,7 @@ public static class Times
 	private static async Task<Day> Get(Settings s, DateTime d, Dictionary<string, Day> cache, Func<Settings, DateTime, Task<Day>>? fetch = null)
 	{
 		string k = CK(s, d);
-		if (cache.TryGetValue(k, out Day value) && !value.Local)
+		if (cache.TryGetValue(k, out Day? value) && !value.Local)
 		{
 			return value;
 		}
@@ -256,13 +259,35 @@ public static class Times
             DateTime future = date.AddDays(ahead);
             if (!cache.ContainsKey(CK(s, future)) && LocalDay(s, future, lastKnown) is Day computed) cache[CK(s, future)] = computed;
         }
-        // Retain a week of history and a week ahead, including yesterday's late iqama.
-        var retained = cache.Where(item => item.Key.StartsWith(prefix, StringComparison.Ordinal) &&
-            string.CompareOrdinal(item.Key[^10..], date.AddDays(-7).ToString("yyyy-MM-dd")) >= 0 &&
-            string.CompareOrdinal(item.Key[^10..], date.AddDays(7).ToString("yyyy-MM-dd")) <= 0).ToDictionary(item => item.Key, item => item.Value);
+        // Retain a week of history and a week ahead for current city, plus recent cached entries for other saved cities.
+        string minDate = date.AddDays(-7).ToString("yyyy-MM-dd");
+        string maxDate = date.AddDays(7).ToString("yyyy-MM-dd");
+        var retained = cache.Where(item => item.Key.Length >= 10 &&
+            string.CompareOrdinal(item.Key[^10..], minDate) >= 0 &&
+            string.CompareOrdinal(item.Key[^10..], maxDate) <= 0)
+            .OrderByDescending(item => item.Key.StartsWith(prefix, StringComparison.Ordinal) ? 1 : 0)
+            .ThenByDescending(item => item.Key[^10..])
+            .Take(80)
+            .ToDictionary(item => item.Key, item => item.Value);
         try { Storage.Write(cacheFile ?? CacheFile, JsonSerializer.Serialize(retained)); }
         catch (Exception e) { Log.Error("cache-save", e); }
         return new Result(today, tomorrow, offline, yesterday);
+    }
+
+    public static Dictionary<string, string> ApplyOffsets(Dictionary<string, string> times, Settings s)
+    {
+        if (!s.HasAnyOffset()) return times;
+        var adjusted = new Dictionary<string, string>(times.Count);
+        CultureInfo inv = CultureInfo.InvariantCulture;
+        for (int i = 0; i < Keys.Length; i++)
+        {
+            string key = Keys[i];
+            if (!times.TryGetValue(key, out var val)) continue;
+            int off = s.OffsetFor(i);
+            if (off == 0) adjusted[key] = val;
+            else adjusted[key] = At(DateTime.Today, val).AddMinutes(off).ToString("HH:mm", inv);
+        }
+        return adjusted;
     }
 
     public static DateTime Now(string? tz) => ResolveZone(tz) is TimeZoneInfo zone ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone) : DateTime.Now;
@@ -283,6 +308,16 @@ public static class Times
 	public static string F12(string hm)
 	{
 		return At(DateTime.Today, hm).ToString("h:mm tt", CultureInfo.InvariantCulture);
+	}
+
+	public static string FormatTime(string hm, bool use24h)
+	{
+		return use24h ? At(DateTime.Today, hm).ToString("HH:mm", CultureInfo.InvariantCulture) : F12(hm);
+	}
+
+	public static string FormatTime(DateTime dt, bool use24h)
+	{
+		return dt.ToString(use24h ? "HH:mm" : "h:mm tt", CultureInfo.InvariantCulture);
 	}
 
 	public static (int idx, DateTime time, bool tomorrow)? Next(DateTime now, Dictionary<string, string> today, Dictionary<string, string>? tomorrow)
@@ -387,10 +422,10 @@ public static class Times
 		return $"{(int)s.TotalHours:00}:{s.Minutes:00}:{s.Seconds:00}";
 	}
 
-	public static async Task<List<Place>> Search(string q, string? cc = null)
+	public static async Task<List<Place>> Search(string q, string? cc = null, System.Threading.CancellationToken cancel = default)
 	{
 		string requestUri = "https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.EscapeDataString(q) + "&count=15&language=" + Uri.EscapeDataString(L.Lang) + "&format=json" + (string.IsNullOrEmpty(cc) ? "" : ("&countryCode=" + cc));
-		using JsonDocument jsonDocument = JsonDocument.Parse(await Http.GetStringAsync(requestUri));
+		using JsonDocument jsonDocument = JsonDocument.Parse(await Http.GetStringAsync(requestUri, cancel));
 		List<Place> list = new List<Place>();
 		if (jsonDocument.RootElement.TryGetProperty("results", out var value))
 		{
@@ -410,13 +445,13 @@ public static class Times
 		return list;
 	}
 
-	public static async Task<(string city, string country, string cc)?> Reverse(double lat, double lon)
+	public static async Task<(string city, string country, string cc)?> Reverse(double lat, double lon, System.Threading.CancellationToken cancel = default)
 	{
 		try
 		{
 			CultureInfo invariantCulture = CultureInfo.InvariantCulture;
 			string requestUri = $"https://api.bigdatacloud.net/data/reverse-geocode-client?latitude={lat.ToString(invariantCulture)}&longitude={lon.ToString(invariantCulture)}&localityLanguage={L.Lang}";
-			using JsonDocument jsonDocument = JsonDocument.Parse(await Http.GetStringAsync(requestUri));
+			using JsonDocument jsonDocument = JsonDocument.Parse(await Http.GetStringAsync(requestUri, cancel));
 			JsonElement r = jsonDocument.RootElement;
 			string text = Get("city");
 			if (text == "")

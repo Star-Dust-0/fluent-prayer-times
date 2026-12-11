@@ -3,16 +3,16 @@
         <Grid x:Name="Surface" Background="#00FFFFFF" Padding="10">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <Grid.Children>
-                <Grid Grid.Row="0" FlowDirection="LeftToRight" Margin="0,0,0,2" ColumnSpacing="4">
+                <Grid x:Name="ChromeRow" Grid.Row="0" FlowDirection="LeftToRight" Margin="0,0,0,2" ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid.Children>
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+                        <StackPanel x:Name="ChromeButtons" Grid.Column="0" Orientation="Horizontal" Spacing="2">
                             <StackPanel.Children>
                                 <ToggleButton x:Name="BtnPin"
                                     Width="21.6"
@@ -48,39 +48,46 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     </Grid.Children>
                 </Grid>
-                <StackPanel x:Name="PanelInfo" Grid.Row="1" Spacing="0">
-                    <StackPanel.Children>
-                        <StackPanel x:Name="PrayerRow" Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" Margin="0,5,0,4">
+                <Grid x:Name="BodyHost" Grid.Row="1">
+                    <Grid.Children>
+                        <StackPanel x:Name="PanelInfo" Spacing="0">
                             <StackPanel.Children>
-                                <TextBlock x:Name="TxtName" Text="--" FontSize="15.6" FontWeight="SemiBold" />
-                                <TextBlock x:Name="TxtTime"
-                                    Text=""
-                                    FontSize="9.6"
-                                    VerticalAlignment="Center"
-                                    FlowDirection="LeftToRight"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel x:Name="PrayerRow" Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" Margin="0,3,0,2">
+                                    <StackPanel.Children>
+                                        <TextBlock x:Name="TxtName" Text="--" FontSize="15.6" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="TxtTime"
+                                            Text=""
+                                            FontSize="9.6"
+                                            VerticalAlignment="Center"
+                                            FlowDirection="LeftToRight"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel.Children>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" FlowDirection="LeftToRight">
+                                    <StackPanel.Children>
+                                        <TextBlock x:Name="TxtUnit"
+                                            Text=""
+                                            FontSize="12"
+                                            VerticalAlignment="Bottom"
+                                            Margin="0,0,0,6"
+                                            Visibility="Collapsed"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock x:Name="TxtCount"
+                                            Text="--:--"
+                                            FontSize="32"
+                                            FontWeight="SemiBold"
+                                            FlowDirection="LeftToRight"
+                                            TextAlignment="Center"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    </StackPanel.Children>
+                                </StackPanel>
+                                <ProgressBar x:Name="ClassicProgress" Minimum="0" Maximum="100" Value="0" Height="3" Margin="6,2,6,0" />
+                                <Button x:Name="BtnStopWidgetAudio" Content="إيقاف الصوت" FontSize="11" Padding="8,2" HorizontalAlignment="Center" Margin="0,4,0,0" Visibility="Collapsed" />
                             </StackPanel.Children>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" FlowDirection="LeftToRight">
-                            <StackPanel.Children>
-                                <TextBlock x:Name="TxtUnit"
-                                    Text=""
-                                    FontSize="12"
-                                    VerticalAlignment="Bottom"
-                                    Margin="0,0,0,6"
-                                    Visibility="Collapsed"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="TxtCount"
-                                    Text="--:--"
-                                    FontSize="32"
-                                    FontWeight="SemiBold"
-                                    FlowDirection="LeftToRight"
-                                    TextAlignment="Center"
-                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            </StackPanel.Children>
-                        </StackPanel>
-                    </StackPanel.Children>
-                </StackPanel>
+                        <Grid x:Name="CustomContent" Visibility="Collapsed" />
+                    </Grid.Children>
+                </Grid>
             </Grid.Children>
         </Grid>
     </Window.Content>

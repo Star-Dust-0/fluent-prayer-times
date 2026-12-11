@@ -47,13 +47,26 @@ internal static class UpdateInstaller
 		}
 	}
 
+	internal static bool IsPortableInstallation()
+	{
+		try
+		{
+			string baseDir = AppContext.BaseDirectory;
+			return !File.Exists(Path.Combine(baseDir, "unins000.exe"));
+		}
+		catch
+		{
+			return false;
+		}
+	}
+
 	internal static async Task<string> DownloadAsync(UpdateAsset asset, Action<double> progress, CancellationToken cancel)
 	{
 		if (asset.Name != Path.GetFileName(asset.Name) || !asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
 		{
 			throw new InvalidOperationException("Unexpected installer name.");
 		}
-		if (!Uri.TryCreate(asset.Url, UriKind.Absolute, out Uri result) || !IsTrustedSource(result))
+		if (!Uri.TryCreate(asset.Url, UriKind.Absolute, out Uri? result) || !IsTrustedSource(result))
 		{
 			throw new InvalidOperationException("Untrusted download source.");
 		}
@@ -84,6 +97,7 @@ internal static class UpdateInstaller
 				await using FileStream output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None);
 				byte[] buffer = new byte[81920];
 				long done = 0L;
+				int lastPct = -1;
 				while (true)
 				{
 					int num;
@@ -96,7 +110,13 @@ internal static class UpdateInstaller
 					done += read;
 					if (total > 0)
 					{
-						progress(Math.Min(100.0, (double)done * 100.0 / (double)total));
+						double pct = Math.Min(100.0, (double)done * 100.0 / (double)total);
+						int pctInt = (int)pct;
+						if (pctInt >= 100 || pctInt != lastPct)
+						{
+							lastPct = pctInt;
+							progress(pct);
+						}
 					}
 				}
 			}

@@ -24,6 +24,8 @@ internal sealed class TrayMenuWindow : Window
 
 	private readonly Action<int> _onCmd;
 
+	private bool _shutdown;
+
 	[DllImport("user32.dll")]
 	private static extern bool SetForegroundWindow(nint h);
 
@@ -68,8 +70,8 @@ internal sealed class TrayMenuWindow : Window
 		}
 		base.AppWindow.Closing += delegate(AppWindow a, AppWindowClosingEventArgs e)
 		{
-			e.Cancel = true;
-			a.Hide();
+			e.Cancel = !_shutdown;
+			if (!_shutdown) a.Hide();
 		};
 		base.Activated += delegate(object s, WindowActivatedEventArgs e)
 		{
@@ -81,6 +83,12 @@ internal sealed class TrayMenuWindow : Window
 		long num = GetWindowLongPtr(_hwnd, -20);
 		SetWindowLongPtr(_hwnd, -20, (nint)(num | 0x80));
 		WindowChrome.Apply(_hwnd);
+	}
+
+	public void Shutdown()
+	{
+		_shutdown = true;
+		Close();
 	}
 
 	private void AddItem(string text, string glyph, int cmd, bool check = false)
@@ -155,6 +163,10 @@ internal sealed class TrayMenuWindow : Window
 		_list.Children.Clear();
 		AddItem(L.T("فتح"), "\ue8a7", 1);
 		AddItem(L.T("ويدجت سطح المكتب"), "\ue8a1", 4, widgetOn);
+		if (Sounds.Playing)
+		{
+			AddItem(L.T("إيقاف الصوت"), "\ue74f", 6);
+		}
 		AddItem(L.T("الإعدادات"), "\ue713", 2);
 		AddItem(L.T("التحقق من التحديثات"), "\ue895", 5);
 		_list.Children.Add(new Border
@@ -170,7 +182,8 @@ internal sealed class TrayMenuWindow : Window
 			num = 1.0;
 		}
 		int num2 = (int)(230.0 * num);
-		int num3 = (int)(203.0 * num);
+		int baseH = Sounds.Playing ? 241 : 203;
+		int num3 = (int)(baseH * num);
 		int x = Math.Clamp(ax - num2 / 2, workArea.X + 8, workArea.X + workArea.Width - num2 - 8);
 		int y = ((ay > workArea.Y + workArea.Height / 2) ? (workArea.Y + workArea.Height - num3 - 8) : (workArea.Y + 8));
 		base.AppWindow.MoveAndResize(new RectInt32(x, y, num2, num3));

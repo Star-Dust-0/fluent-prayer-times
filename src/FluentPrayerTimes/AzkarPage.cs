@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace FluentPrayerTimes;
 
@@ -25,6 +28,11 @@ internal sealed class AzkarPage : StackPanel
 		FontSize = 12.0,
 		HorizontalAlignment = HorizontalAlignment.Center
 	});
+
+	private readonly ComboBox _filter = new ComboBox
+	{
+		HorizontalAlignment = HorizontalAlignment.Stretch
+	};
 
 	private readonly ComboBox _cmb = new ComboBox
 	{
@@ -52,7 +60,25 @@ internal sealed class AzkarPage : StackPanel
 		TextWrapping = TextWrapping.Wrap
 	});
 
+	private readonly TextBlock _tasbihVal = new TextBlock
+	{
+		FontSize = 32.0,
+		FontWeight = FontWeights.SemiBold,
+		HorizontalAlignment = HorizontalAlignment.Center
+	};
+
+	private readonly ProgressBar _tasbihBar = new ProgressBar
+	{
+		Minimum = 0.0,
+		Maximum = 33.0,
+		Value = 0.0
+	};
+
 	private static readonly int[] Presets = new int[5] { 15, 30, 45, 60, 120 };
+
+	private static readonly int[] Targets = new int[3] { 33, 100, 0 };
+
+	private readonly List<string> _categories = new List<string>();
 
 	private Dhikr _cur = AzkarData.Random();
 
@@ -68,40 +94,126 @@ internal sealed class AzkarPage : StackPanel
 		_s = s;
 		_changed = changed;
 		ControlIds.Set(_tgl, "AzkarToggle");
-        ControlIds.Set(_cmb, "AzkarPreset");
-        ControlIds.Set(_custom, "AzkarCustom");
-        ControlIds.Set(_text, "AzkarText");
-        base.Spacing = 10.0;
+		ControlIds.Set(_cmb, "AzkarPreset");
+		ControlIds.Set(_custom, "AzkarCustom");
+		ControlIds.Set(_text, "AzkarText");
+		base.Spacing = 10.0;
 		base.Children.Add(new TextBlock
 		{
 			Text = L.T("منبه الأذكار"),
 			FontSize = 24.0,
 			FontWeight = FontWeights.SemiBold
 		});
-		StackPanel stackPanel = new StackPanel
+
+		_categories.Add("");
+		_filter.Items.Add(L.T("كل الأذكار"));
+		foreach (string cat in AzkarData.All.Select(d => d.Cat).Distinct())
 		{
-			Spacing = 8.0
+			_categories.Add(cat);
+			_filter.Items.Add(cat);
+		}
+		_filter.SelectedIndex = 0;
+		_filter.SelectionChanged += delegate
+		{
+			if (!_init) PickNext();
 		};
-		stackPanel.Children.Add(_text);
-		stackPanel.Children.Add(_cat);
-		Button button = new Button
+
+		StackPanel dhikrCard = new StackPanel { Spacing = 8.0 };
+		dhikrCard.Children.Add(_filter);
+		dhikrCard.Children.Add(_text);
+		dhikrCard.Children.Add(_cat);
+
+		StackPanel dhikrBtns = new StackPanel
 		{
-			Content = L.T("ذكر آخر"),
+			Orientation = Orientation.Horizontal,
+			Spacing = 8.0,
 			HorizontalAlignment = HorizontalAlignment.Center,
 			Margin = new Thickness(0.0, 6.0, 0.0, 0.0)
 		};
-		ControlIds.Set(button, "AzkarAnother");
-        button.Click += delegate
+		Button btnAnother = new Button { Content = L.T("ذكر آخر") };
+		ControlIds.Set(btnAnother, "AzkarAnother");
+		btnAnother.Click += delegate { PickNext(); };
+
+		Button btnCopy = new Button { Content = L.T("نسخ") };
+		ControlIds.Set(btnCopy, "AzkarCopy");
+		btnCopy.Click += delegate
 		{
-			_cur = AzkarData.Random(_cur);
-			Show();
+			try
+			{
+				DataPackage pkg = new DataPackage();
+				pkg.SetText(_cur.Text);
+				Clipboard.SetContent(pkg);
+			}
+			catch { }
 		};
-		stackPanel.Children.Add(button);
-		base.Children.Add(Card(stackPanel, new Thickness(16.0, 20.0, 16.0, 16.0)));
-		StackPanel stackPanel2 = new StackPanel
+		dhikrBtns.Children.Add(btnAnother);
+		dhikrBtns.Children.Add(btnCopy);
+		dhikrCard.Children.Add(dhikrBtns);
+		base.Children.Add(Card(dhikrCard, new Thickness(16.0, 16.0, 16.0, 16.0)));
+
+		// Interactive Tasbih Counter Card
+		StackPanel tasbihCard = new StackPanel { Spacing = 8.0 };
+		tasbihCard.Children.Add(new TextBlock
 		{
-			Spacing = 10.0
+			Text = L.T("السبحة الإلكترونية"),
+			FontSize = 16.0,
+			FontWeight = FontWeights.SemiBold
+		});
+		tasbihCard.Children.Add(_tasbihVal);
+		tasbihCard.Children.Add(_tasbihBar);
+		StackPanel tasbihRow = new StackPanel
+		{
+			Orientation = Orientation.Horizontal,
+			Spacing = 8.0,
+			HorizontalAlignment = HorizontalAlignment.Center
 		};
+		Button btnCount = new Button
+		{
+			Content = L.T("تسبيح (+1)"),
+			MinWidth = 110.0,
+			Style = (Style)Application.Current.Resources["AccentButtonStyle"]
+		};
+		ControlIds.Set(btnCount, "TasbihIncrement");
+		btnCount.Click += delegate
+		{
+			_s.TasbihCount++;
+			if (_s.TasbihTarget > 0 && _s.TasbihCount > _s.TasbihTarget)
+			{
+				_s.TasbihCount = 1;
+			}
+			_s.Save();
+			UpdateTasbih();
+		};
+		Button btnReset = new Button { Content = L.T("تصفير") };
+		ControlIds.Set(btnReset, "TasbihReset");
+		btnReset.Click += delegate
+		{
+			_s.TasbihCount = 0;
+			_s.Save();
+			UpdateTasbih();
+		};
+		ComboBox cmbTarget = new ComboBox { MinWidth = 90.0 };
+		cmbTarget.Items.Add("33");
+		cmbTarget.Items.Add("100");
+		cmbTarget.Items.Add("∞");
+		cmbTarget.SelectedIndex = Math.Max(0, Array.IndexOf(Targets, _s.TasbihTarget));
+		ControlIds.Set(cmbTarget, "TasbihTarget");
+		cmbTarget.SelectionChanged += delegate
+		{
+			if (!_init && cmbTarget.SelectedIndex >= 0 && cmbTarget.SelectedIndex < Targets.Length)
+			{
+				_s.TasbihTarget = Targets[cmbTarget.SelectedIndex];
+				_s.Save();
+				UpdateTasbih();
+			}
+		};
+		tasbihRow.Children.Add(btnCount);
+		tasbihRow.Children.Add(btnReset);
+		tasbihRow.Children.Add(cmbTarget);
+		tasbihCard.Children.Add(tasbihRow);
+		base.Children.Add(Card(tasbihCard));
+
+		StackPanel stackPanel2 = new StackPanel { Spacing = 10.0 };
 		stackPanel2.Children.Add(new TextBlock
 		{
 			Text = L.T("التنبيه بالأذكار"),
@@ -114,8 +226,7 @@ internal sealed class AzkarPage : StackPanel
 			Text = L.T("إرسال تنبيه بالأذكار كل:"),
 			FontWeight = FontWeights.SemiBold
 		});
-		int[] presets = Presets;
-		foreach (int num2 in presets)
+		foreach (int num2 in Presets)
 		{
 			_cmb.Items.Add(num2 + L.T(" دقيقة"));
 		}
@@ -132,22 +243,16 @@ internal sealed class AzkarPage : StackPanel
 			Spacing = 8.0
 		};
 		stackPanel3.Children.Add(_custom);
-		Button button2 = new Button
-		{
-			Content = L.T("تطبيق")
-		};
+		Button button2 = new Button { Content = L.T("تطبيق") };
 		ControlIds.Set(button2, "AzkarApply");
-        button2.Click += delegate
-		{
-			ApplyCustom();
-		};
+		button2.Click += delegate { ApplyCustom(); };
 		stackPanel3.Children.Add(button2);
 		stackPanel2.Children.Add(stackPanel3);
 		stackPanel2.Children.Add(_status);
 		base.Children.Add(Card(stackPanel2));
 		base.Children.Add(HijriUtil.Sec(new TextBlock
 		{
-			Text = "المصدر: كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، وكتب الأذكار اليومية.",
+			Text = L.T("المصدر: كتاب «حصن المسلم» للشيخ سعيد بن علي بن وهف القحطاني، وكتب الأذكار اليومية."),
 			FontSize = 12.0,
 			TextWrapping = TextWrapping.Wrap,
 			Margin = new Thickness(4.0, 2.0, 4.0, 0.0)
@@ -177,6 +282,44 @@ internal sealed class AzkarPage : StackPanel
 		_init = false;
 		Show();
 		UpdateStatus();
+		UpdateTasbih();
+	}
+
+	private void PickNext()
+	{
+		string cat = _filter.SelectedIndex > 0 && _filter.SelectedIndex < _categories.Count
+			? _categories[_filter.SelectedIndex]
+			: "";
+		if (string.IsNullOrEmpty(cat))
+		{
+			_cur = AzkarData.Random(_cur);
+		}
+		else
+		{
+			Dhikr[] pool = AzkarData.All.Where(d => d.Cat == cat).ToArray();
+			if (pool.Length > 0)
+			{
+				int idx = Array.IndexOf(pool, _cur);
+				_cur = pool[(idx + 1) % pool.Length];
+			}
+		}
+		Show();
+	}
+
+	private void UpdateTasbih()
+	{
+		if (_s.TasbihTarget > 0)
+		{
+			_tasbihVal.Text = $"{_s.TasbihCount} / {_s.TasbihTarget}";
+			_tasbihBar.Visibility = Visibility.Visible;
+			_tasbihBar.Maximum = _s.TasbihTarget;
+			_tasbihBar.Value = Math.Min(_s.TasbihCount, _s.TasbihTarget);
+		}
+		else
+		{
+			_tasbihVal.Text = _s.TasbihCount.ToString();
+			_tasbihBar.Visibility = Visibility.Collapsed;
+		}
 	}
 
 	private void Show()

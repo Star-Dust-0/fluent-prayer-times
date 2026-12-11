@@ -37,7 +37,8 @@ internal static class UpdateCatalog
                 return null;
             }
             long size = asset.TryGetProperty("size", out var length) && length.ValueKind == JsonValueKind.Number && length.TryGetInt64(out var bytes) ? bytes : 0;
-            return new UpdateAsset(source.AbsoluteUri, expectedName, size, checksum);
+            string notes = release.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? (body.GetString() ?? "").Trim() : "";
+            return new UpdateAsset(source.AbsoluteUri, expectedName, size, checksum, notes);
         }
         Log.Write("update", "Release installer not yet available");
         return null;
