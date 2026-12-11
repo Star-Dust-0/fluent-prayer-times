@@ -113,7 +113,9 @@ internal sealed class TrayIcon : IDisposable
 
 	public Action? OnSystemThemeChanged;
 
-	private readonly (int id, string text)[] _items;
+	private (int id, string text)[] _items;
+
+	public void UpdateItems((int id, string text)[] items) => _items = items;
 
 	private readonly SubclassProc _proc;
 

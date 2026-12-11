@@ -82,6 +82,12 @@ internal sealed class HoverWindow : Window
 
 	private readonly Brush _accent;
 
+	private Color? _lastColor;
+
+	private SolidColorBrush? _lastBrush;
+
+	private bool _shutdown;
+
 	public bool Pinned;
 
 	public bool Shown { get; private set; }
@@ -144,8 +150,8 @@ internal sealed class HoverWindow : Window
 		}
 		base.AppWindow.Closing += delegate(AppWindow a, AppWindowClosingEventArgs e)
 		{
-			e.Cancel = true;
-			Hide();
+			e.Cancel = !_shutdown;
+			if (!_shutdown) a.Hide();
 		};
 		long num = GetWindowLongPtr(_hwnd, -20);
 		SetWindowLongPtr(_hwnd, -20, (nint)(num | 0x80 | 0x8000000 | 8));
@@ -228,13 +234,39 @@ internal sealed class HoverWindow : Window
 		_pending = null;
 	}
 
+	public void ApplyLang()
+	{
+		_root.FlowDirection = L.Flow;
+	}
+
+	public void Shutdown()
+	{
+		_shutdown = true;
+		CancelPending();
+		_timer.Stop();
+		_heal.Stop();
+		Close();
+	}
+
 	public void Update(string title, string count, string unit, string sub, Color? color = null, bool message = false)
 	{
 		_title.Text = title;
 		_count.Text = count;
 		_unit.Text = unit;
 		_sub.Text = sub;
-		_count.Foreground = (color.HasValue ? new SolidColorBrush(color.Value) : _accent);
+		if (color.HasValue)
+		{
+			if (_lastColor != color.Value || _lastBrush == null)
+			{
+				_lastColor = color.Value;
+				_lastBrush = new SolidColorBrush(color.Value);
+			}
+			_count.Foreground = _lastBrush;
+		}
+		else
+		{
+			_count.Foreground = _accent;
+		}
 		_count.FontSize = (message ? 28 : 42);
 	}
 
@@ -254,26 +286,18 @@ internal sealed class HoverWindow : Window
 		try
 		{
 			SizeInt32 size = base.AppWindow.Size;
-			int num;
-			if (Math.Abs(size.Width - _rect.Width) <= 2 && Math.Abs(size.Height - _rect.Height) <= 2 && !(_root.ActualWidth < 50.0))
+			bool needsRepair = Math.Abs(size.Width - _rect.Width) > 2
+				|| Math.Abs(size.Height - _rect.Height) > 2
+				|| _root.ActualWidth < 50.0
+				|| _root.ActualHeight < 50.0;
+			if (needsRepair)
 			{
-				num = ((_root.ActualHeight < 50.0) ? 1 : 0);
-				if (num == 0)
-				{
-					goto IL_00c0;
-				}
+				base.AppWindow.MoveAndResize(_rect);
+				_root.InvalidateMeasure();
+				_root.UpdateLayout();
+				ShowWindow(_hwnd, 4);
 			}
-			else
-			{
-				num = 1;
-			}
-			base.AppWindow.MoveAndResize(_rect);
-			_root.InvalidateMeasure();
-			_root.UpdateLayout();
-			ShowWindow(_hwnd, 4);
-			goto IL_00c0;
-			IL_00c0:
-			if (num == 0 || ++_healTries > 8)
+			if (!needsRepair || ++_healTries > 8)
 			{
 				_heal.Stop();
 			}
