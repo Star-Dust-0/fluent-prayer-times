@@ -106,6 +106,28 @@ var afterMidnight = new Dictionary<string,string>(times) { ["Isha"] = "00:12" };
 Check("00:12 Isha belongs to next civil day", Times.PrayerAt(date, afterMidnight, 5) == date.AddDays(1).AddMinutes(12));
 Check("late-night next prayer is Isha before tomorrow Fajr", Times.Next(date.AddHours(23), afterMidnight, times)?.idx == 5);
 Check("00:12 Isha adhan after midnight", Times.State(date.AddDays(1).AddMinutes(12), times, times, settings, afterMidnight) is { Phase: Times.Phase.Adhan, Idx: 5 });
+
+// v2.0 feature regression checks
+double cairoQibla = IslamicCalc.QiblaAngle(30.0444, 31.2357);
+Check("Cairo Qibla angle ~136 deg", cairoQibla > 134 && cairoQibla < 138);
+double nyQibla = IslamicCalc.QiblaAngle(40.7128, -74.006);
+Check("New York Qibla angle ~58 deg", nyQibla > 56 && nyQibla < 61);
+Check("Cairo distance to Kaaba ~1286 km", IslamicCalc.DistanceToKaabaKm(30.0444, 31.2357) is > 1200 and < 1350);
+var extras = IslamicCalc.ComputeExtraTimes(date, times, times)!;
+Check("Imsak is 10 min before Fajr", extras.Imsak == "03:50");
+Check("Duha is 15 min after Sunrise", extras.Duha == "05:45");
+Check("Midnight between Maghrib and Fajr", extras.Midnight == "23:00");
+Check("Last third of night", extras.LastThird == "00:40");
+var (dayProg, isDay) = IslamicCalc.SolarProgress(date.AddHours(11.75), times);
+Check("Midday solar progress ~0.5", isDay && dayProg > 0.45 && dayProg < 0.55);
+var fasting = IslamicCalc.GetFastingInfo(date.AddHours(12), times, times, 0)!;
+Check("Fasting progress at noon", fasting.IsFastingNow && fasting.Progress > 0.4 && fasting.Progress < 0.7 && fasting.Imsak == "03:50" && fasting.Iftar == "18:00");
+Check("Next occasion found", IslamicCalc.NextOccasion(date, 0) != null);
+var offsetSettings = new Settings { PrayerOffsets = new[] { 5, 0, -3, 0, 2, 0 } };
+var shifted = Times.ApplyOffsets(times, offsetSettings);
+Check("Manual offsets applied accurately", shifted["Fajr"] == "04:05" && shifted["Dhuhr"] == "11:57" && shifted["Maghrib"] == "18:02");
+Check("24h formatting", Times.FormatTime("15:30", true) == "15:30" && Times.FormatTime("15:30", false) == "3:30 PM");
+
 Console.WriteLine($"{checks} resilience checks passed");
 
 sealed class Clock : TimeProvider

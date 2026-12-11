@@ -69,6 +69,7 @@
                                                         <TextBlock Text="مواقيت الصلاة" FontSize="24" FontWeight="SemiBold" />
                                                         <TextBlock x:Name="TxtCity" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                         <TextBlock x:Name="TxtDates" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                        <StackPanel x:Name="PanelSavedLocations" Orientation="Horizontal" Spacing="6" Margin="0,4,0,0" Visibility="Collapsed" />
                                                     </StackPanel.Children>
                                                 </StackPanel>
                                                 <Border
@@ -132,6 +133,46 @@
                                                             <StackPanel.Children>
                                                                 <TextBlock Text="مواقيت اليوم" FontSize="16" FontWeight="SemiBold" Margin="8,2,8,4" />
                                                                 <StackPanel x:Name="RowsPanel" Spacing="2" />
+                                                            </StackPanel.Children>
+                                                        </StackPanel>
+                                                    </Border.Child>
+                                                </Border>
+                                                <Border x:Name="CardExtras"
+                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="12,10">
+                                                    <Border.Child>
+                                                        <StackPanel Spacing="8">
+                                                            <StackPanel.Children>
+                                                                <Grid ColumnSpacing="6">
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                        <ColumnDefinition Width="*" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <Grid.Children>
+                                                                        <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                                                            <TextBlock Text="الإمساك" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                            <TextBlock x:Name="TxtImsak" Text="--:--" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                                                            <TextBlock Text="الضحى" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                            <TextBlock x:Name="TxtDuha" Text="--:--" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                                                            <TextBlock Text="منتصف الليل" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                            <TextBlock x:Name="TxtMidnight" Text="--:--" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                                                        </StackPanel>
+                                                                        <StackPanel Grid.Column="3" HorizontalAlignment="Center">
+                                                                            <TextBlock Text="الثلث الأخير" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                            <TextBlock x:Name="TxtLastThird" Text="--:--" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" FlowDirection="LeftToRight" />
+                                                                        </StackPanel>
+                                                                    </Grid.Children>
+                                                                </Grid>
+                                                                <TextBlock x:Name="TxtQibla" FontSize="12" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                             </StackPanel.Children>
                                                         </StackPanel>
                                                     </Border.Child>
@@ -254,6 +295,7 @@
                                                                         <Button x:Name="BtnSearch" Grid.Column="1" Content="بحث" Click="Search_Click" />
                                                                     </Grid.Children>
                                                                 </Grid>
+                                                                <TextBlock x:Name="TxtSearchStatus" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
                                                                 <ListView x:Name="LstPlaces" MaxHeight="200" Visibility="Collapsed"/>
                                                                 <StackPanel Orientation="Vertical" Spacing="6" Margin="0,6,0,0">
                                                                     <StackPanel.Children>
@@ -269,6 +311,7 @@
                                                                         <Button x:Name="BtnCoords" Content="تطبيق" Click="Coords_Click" />
                                                                     </StackPanel.Children>
                                                                 </StackPanel>
+                                                                <Button x:Name="BtnSaveLocation" Content="حفظ الموقع الحالي في المفضلة" Click="SaveLocation_Click" Margin="0,4,0,0" />
                                                             </StackPanel.Children>
                                                         </StackPanel>
                                                     </Border.Child>
@@ -306,8 +349,9 @@
                                                         <StackPanel Spacing="10">
                                                             <StackPanel.Children>
                                                                 <TextBlock Text="ويدجت سطح المكتب" FontSize="16" FontWeight="SemiBold" />
-                                                                <TextBlock Text="نافذة صغيرة عائمة تعرض الصلاة القادمة والعدّاد، يمكن تحريكها بالسحب وتثبيتها فوق النوافذ." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                                <TextBlock Text="نوافذ عائمة متعددة الأشكال تعرض الصلاة القادمة، الجدول، قوس الشمس، الساعة، الأذكار، والصيام." TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                                 <ToggleSwitch x:Name="TglWidget" OnContent="ظاهر" OffContent="مخفي"/>
+                                                                <StackPanel x:Name="PanelWidgetGallery" Spacing="8" />
                                                             </StackPanel.Children>
                                                         </StackPanel>
                                                     </Border.Child>
