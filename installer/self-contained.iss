@@ -53,7 +53,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 Type: filesandordirs; Name: "{localappdata}\Temp\FluentPrayerTimes-update"
 
 [Messages]
-WelcomeLabel2=This edition includes .NET and Windows App Runtime. No runtime download is required.%n%nFluent Prayer Times v{#AppVersion} — brought to you by Instinct
+WelcomeLabel2=This edition includes .NET and Windows App Runtime. No runtime download is required.%n%nFluent Prayer Times v{#AppVersion} - brought to you by Instinct
 
 [Code]
 function OpenEvent(dwDesiredAccess: LongWord; bInheritHandle: Boolean; lpName: String): THandle;
