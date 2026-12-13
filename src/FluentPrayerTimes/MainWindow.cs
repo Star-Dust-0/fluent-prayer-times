@@ -1418,6 +1418,7 @@ public sealed partial class MainWindow : Window
 			TxtNextName.Text = "--";
 			TxtNextTime.Text = "";
 			SetMainCount("--:--", "", null, msg: false);
+			MainProgress.Value = 0;
 			SetHover(L.T("مواقيت الصلاة"), "--:--", "", _s.Location.Display, null, msg: false);
 			PushWidget("--", "", "--:--", L.T("الصلاة القادمة"), null, msg: false);
 			return;
@@ -1470,17 +1471,18 @@ public sealed partial class MainWindow : Window
 			TxtNextLabel.Text = L.T("الصلاة القادمة");
 			TxtNextName.Text = "--";
 			SetMainCount("--:--", "", null, msg: false);
+			MainProgress.Value = 0;
 			SetHover(L.T("مواقيت الصلاة"), "--:--", "", _s.Location.Display, null, msg: false);
 			PushWidget("--", "", "--:--", L.T("الصلاة القادمة"), null, msg: false);
 		}
 		else
 		{
 			string adhanFmt = Times.FormatTime(disp.Time, _s.Use24HourFormat);
-			Render(disp, adhanFmt, dateTime, todayT, tomorrowT);
+			Render(disp, adhanFmt, dateTime, todayT, tomorrowT, yesterdayT);
 		}
 	}
 
-	private void Render(Times.Disp d, string adhanTime, DateTime? nowOverride = null, Dictionary<string, string>? todayT = null, Dictionary<string, string>? tomorrowT = null)
+	private void Render(Times.Disp d, string adhanTime, DateTime? nowOverride = null, Dictionary<string, string>? todayT = null, Dictionary<string, string>? tomorrowT = null, Dictionary<string, string>? yesterdayT = null)
 	{
 		DateTime nowCity = nowOverride ?? Times.Now(_s.TzParam ?? _s.Location.Tz);
 		string text = Times.Names[d.Idx] + (d.Tomorrow ? L.T(" (غد\u064bا)") : "");
@@ -1491,7 +1493,6 @@ public sealed partial class MainWindow : Window
 		string text4;
 		string unit;
 		string title;
-		double progress = 0.0;
 		switch (d.Phase)
 		{
 		case Times.Phase.Adhan:
@@ -1502,7 +1503,6 @@ public sealed partial class MainWindow : Window
 			msg = true;
 			title = L.T("موعد صلاة ") + Times.Names[d.Idx];
 			text2 = adhanTime;
-			progress = 1.0;
 			break;
 		case Times.Phase.Iqama:
 			text3 = L.T("الإقامة");
@@ -1510,7 +1510,6 @@ public sealed partial class MainWindow : Window
 			unit = L.T("دقيقة");
 			color = Amber;
 			title = L.T("باقي على إقامة صلاة ") + Times.Names[d.Idx];
-			progress = Math.Clamp(1.0 - d.Left.TotalMinutes / Math.Max(1.0, _s.IqamaFor(d.Idx)), 0.0, 1.0);
 			break;
 		case Times.Phase.IqamaNow:
 			text3 = L.T("الصلاة الحالية");
@@ -1519,24 +1518,27 @@ public sealed partial class MainWindow : Window
 			color = Green;
 			msg = true;
 			title = L.T("إقامة صلاة ") + Times.Names[d.Idx];
-			progress = 1.0;
 			break;
 		default:
 			text4 = Times.FmtHM(d.Left);
 			unit = L.T("ساعة");
 			title = ((d.Idx == 1) ? L.T("باقي على الشروق") : (L.T("باقي على صلاة ") + text));
-			progress = Math.Clamp(1.0 - d.Left.TotalHours / 6.0, 0.05, 0.98);
 			break;
 		}
+		var effectiveToday = todayT ?? _res?.Today?.T;
+		var effectiveTomorrow = tomorrowT ?? _res?.Tomorrow?.T;
+		var effectiveYesterday = yesterdayT ?? _res?.Yesterday?.T;
+		double progress = Times.PrayerProgress(nowCity, d, effectiveToday, effectiveYesterday, _s);
         if (AppWindow.IsVisible)
         {
 		TxtNextLabel.Text = text3;
 		TxtNextName.Text = text;
 		TxtNextTime.Text = text2;
 		SetMainCount(text4, unit, color, msg);
+		MainProgress.Value = Math.Clamp(progress * 100.0, 0.0, 100.0);
         }
 		int activeIdx = d.Tomorrow ? -1 : d.Idx;
-		var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, todayT ?? _res?.Today?.T, tomorrowT ?? _res?.Tomorrow?.T, activeIdx, progress);
+		var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, effectiveToday, effectiveTomorrow, activeIdx, progress);
 		_widgets.Update(snap);
 		SetHover(title, text4, unit, text + " " + text2 + "  -  " + _s.Location.Display, color, msg);
 		if (AppWindow.IsVisible && activeIdx != _hl)
