@@ -116,6 +116,7 @@
                                                                             Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                                                                     </StackPanel.Children>
                                                                 </StackPanel>
+                                                                <ProgressBar x:Name="MainProgress" Minimum="0" Maximum="100" Value="0" Height="4" Margin="0,8,0,2" />
                                                                 <Button x:Name="BtnStopAudio" Content="إيقاف الصوت" Visibility="Collapsed" HorizontalAlignment="Center" Margin="0,4,0,0" />
                                                                 <TextBlock x:Name="TxtStatus" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                                             </StackPanel.Children>

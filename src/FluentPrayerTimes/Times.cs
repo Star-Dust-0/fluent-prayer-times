@@ -388,6 +388,44 @@ public static class Times
         return next.HasValue ? new Disp(Phase.Next, next.Value.idx, next.Value.time, next.Value.tomorrow, next.Value.time - now) : null;
     }
 
+    public static double PrayerProgress(DateTime now, Disp d, Dictionary<string, string>? today, Dictionary<string, string>? yesterday, Settings s)
+    {
+        switch (d.Phase)
+        {
+            case Phase.Adhan:
+            case Phase.IqamaNow:
+                return 1.0;
+            case Phase.Iqama:
+                return Math.Clamp(1.0 - d.Left.TotalSeconds / Math.Max(60.0, s.IqamaFor(d.Idx) * 60.0), 0.0, 1.0);
+            default:
+                if (today == null)
+                    return Math.Clamp(1.0 - d.Left.TotalHours / 6.0, 0.0, 1.0);
+
+                DateTime prevTime;
+                if (d.Tomorrow)
+                {
+                    prevTime = PrayerAt(now, today, 5);
+                }
+                else if (d.Idx == 0)
+                {
+                    prevTime = yesterday != null
+                        ? PrayerAt(now.Date.AddDays(-1), yesterday, 5)
+                        : PrayerAt(now.Date.AddDays(-1), today, 5);
+                }
+                else
+                {
+                    prevTime = PrayerAt(now, today, d.Idx - 1);
+                }
+
+                double totalSeconds = (d.Time - prevTime).TotalSeconds;
+                if (totalSeconds <= 0)
+                    return Math.Clamp(1.0 - d.Left.TotalHours / 6.0, 0.0, 1.0);
+
+                double elapsedSeconds = (now - prevTime).TotalSeconds;
+                return Math.Clamp(elapsedSeconds / totalSeconds, 0.0, 1.0);
+        }
+    }
+
 	public static string FmtHM(TimeSpan s)
 	{
 		if (s < TimeSpan.Zero)

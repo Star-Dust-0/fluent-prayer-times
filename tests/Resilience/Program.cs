@@ -128,6 +128,38 @@ var shifted = Times.ApplyOffsets(times, offsetSettings);
 Check("Manual offsets applied accurately", shifted["Fajr"] == "04:05" && shifted["Dhuhr"] == "11:57" && shifted["Maghrib"] == "18:02");
 Check("24h formatting", Times.FormatTime("15:30", true) == "15:30" && Times.FormatTime("15:30", false) == "3:30 PM");
 
+// Real inter-prayer progress calculation checks
+var progSettings = new Settings();
+var winter = new Dictionary<string, string> { ["Fajr"] = "05:18", ["Sunrise"] = "06:48", ["Dhuhr"] = "11:55", ["Asr"] = "14:40", ["Maghrib"] = "17:00", ["Isha"] = "18:24" };
+var beforeIsha = date.AddHours(18).AddMinutes(4); // 20 min left of 84 min (Maghrib 17:00 -> Isha 18:24) => 64/84 = 0.7619
+var dispIsha = Times.State(beforeIsha, winter, winter, progSettings, winter)!;
+double progIsha = Times.PrayerProgress(beforeIsha, dispIsha, winter, winter, progSettings);
+Check("Maghrib-to-Isha progress reflects actual 84m interval (~76%)", dispIsha.Phase == Times.Phase.Next && Math.Abs(progIsha - (64.0 / 84.0)) < 0.005);
+
+var lateNight = date.AddHours(23).AddMinutes(30); // 5h48m left of 10h54m (Isha 18:24 -> tomorrow Fajr 05:18) => 306/654 = 0.4679
+var dispTomFajr = Times.State(lateNight, winter, winter, progSettings, winter)!;
+double progTomFajr = Times.PrayerProgress(lateNight, dispTomFajr, winter, winter, progSettings);
+Check("Isha-to-tomorrow-Fajr progress reflects full night (~46.8%)", dispTomFajr.Phase == Times.Phase.Next && Math.Abs(progTomFajr - (306.0 / 654.0)) < 0.005);
+
+var preFajr = date.AddHours(2).AddMinutes(0); // yesterday Isha 18:24 -> today Fajr 05:18 (654m); elapsed 7h36m (456m) => 456/654 = 0.6972
+var dispTodayFajr = Times.State(preFajr, winter, winter, progSettings, winter)!;
+double progTodayFajr = Times.PrayerProgress(preFajr, dispTodayFajr, winter, winter, progSettings);
+Check("Yesterday-Isha-to-today-Fajr progress after midnight (~69.7%)", dispTodayFajr.Phase == Times.Phase.Next && Math.Abs(progTodayFajr - (456.0 / 654.0)) < 0.005);
+
+var midDhuhrAsr = date.AddHours(13).AddMinutes(17).AddSeconds(30); // midpoint of Dhuhr 11:55 -> Asr 14:40 (165m) => 0.5
+var dispAsr = Times.State(midDhuhrAsr, winter, winter, progSettings, winter)!;
+double progAsr = Times.PrayerProgress(midDhuhrAsr, dispAsr, winter, winter, progSettings);
+Check("Dhuhr-to-Asr midpoint progress is 50%", dispAsr.Phase == Times.Phase.Next && Math.Abs(progAsr - 0.5) < 0.005);
+
+var atAdhan = date.AddHours(17).AddMinutes(0).AddSeconds(15);
+var dispAdhan = Times.State(atAdhan, winter, winter, progSettings, winter)!;
+Check("Adhan phase progress is 100%", Times.PrayerProgress(atAdhan, dispAdhan, winter, winter, progSettings) == 1.0);
+
+var inIqama = date.AddHours(17).AddMinutes(5); // Maghrib iqama default 10 min -> 5m elapsed = 50%
+var dispIqama = Times.State(inIqama, winter, winter, progSettings, winter)!;
+double progIqama = Times.PrayerProgress(inIqama, dispIqama, winter, winter, progSettings);
+Check("Iqama phase progress reflects elapsed iqama time", dispIqama.Phase == Times.Phase.Iqama && Math.Abs(progIqama - (5.0 / progSettings.IqamaFor(4))) < 0.01);
+
 Console.WriteLine($"{checks} resilience checks passed");
 
 sealed class Clock : TimeProvider
