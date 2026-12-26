@@ -2,7 +2,7 @@
   <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
 </p>
 
-# 🕌 Fluent Prayer Times `v2.0.0`
+# 🕌 Fluent Prayer Times `v2.0.1`
 ### Prayer times for Windows
 
 **English** · [العربية](README.md) · [v2.0.0 Changelog](release/CHANGELOG-2.0.0.md)
@@ -93,7 +93,7 @@ One of 8 customizable floating desktop widgets.
 </table>
 
 ## 📦 Installation
-1. Download `FluentPrayerTimes-v2.0.0-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
+1. Download `FluentPrayerTimes-v2.0.1-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
 2. If SmartScreen appears, click **More info** then **Run anyway** (the app is not code-signed).
 
 - **Installer**: Modern multi-language installer supporting per-user or all-users installation, optional desktop shortcut, and optional Windows startup.
