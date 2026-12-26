@@ -1,4 +1,4 @@
-# ============================================================================
+﻿# ============================================================================
 # windows-vm-test guest script - runs INSIDE the Windows 11 VM at first boot.
 # Template: set these three variables per repo, nothing else changes.
 # ============================================================================
@@ -74,7 +74,7 @@ function CloseAppDialogs($procId){
       # covers the app, so it is dismissed too.
       # Any modal dialog covering the app is dismissed, whoever owns it: the
       # Windows location consent prompt belongs to another process.
-      $isLocation = $title -match 'location|Location|الموقع'
+      $isLocation = $title -match 'location|Location'
       $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
       $buttons = $d.FindAll([System.Windows.Automation.TreeScope]::Descendants,$btnCond)
       $pick = $null
