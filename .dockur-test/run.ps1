@@ -115,6 +115,8 @@ if (-not $exe) { "ERROR: no exe matches '$ExeMatch'"; exit 1 }
 # Deny the OS location consent store so the app never raises the Windows
 # location prompt over the window we are about to capture.
 reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" /v Value /t REG_SZ /d Deny /f | Out-Null
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location\NonPackaged" /v Value /t REG_SZ /d Deny /f | Out-Null
+reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location\NonPackaged" /v Value /t REG_SZ /d Deny /f | Out-Null
 Start-Process $exe.FullName
 
 # Wait for the app's own top-level window (not just the process).
