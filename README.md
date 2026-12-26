@@ -1,136 +1,86 @@
-<p align="center">
-  <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
-</p>
+<div align="center">
 
-# 🕌 Fluent Prayer Times `v2.0.1`
-### مواقيت الصلاة لنظام Windows
+<img src="docs/app-icon.png" alt="Fluent Prayer Times icon" width="96" height="96">
 
-[English](README.en.md) · **العربية** · [سجل تغييرات v2.0.0](release/CHANGELOG-2.0.0.md)
+# Fluent Prayer Times
 
-برنامج خفيف وعصري لمواقيت الصلاة بتصميم Windows 11 الأصيل (WinUI 3)، يبقى في منطقة الإشعارات ويُذكّرك بالأذان والإقامة والأذكار، ويضم **مجموعة من 8 ويدجتس تفاعلية لسطح المكتب**. الواجهة بـ 11 لغة، وتتبع لغة Windows تلقائيًا.
+**Prayer times, the Hijri calendar and adhkar, in a native Windows 11 app.**
 
-*brought to you by app.instinct AI* · تطوير: محمد النجار
+![Platform](https://img.shields.io/badge/platform-Windows%2011-blue)
+![Version](https://img.shields.io/badge/version-2.0.1-orange)
+![License](https://img.shields.io/badge/license-MIT-green)
 
----
+[Download](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#download-and-install)
 
-## 🎉 إعلان الإصدار 2.0.0 — الجديد في هذا الإصدار
+</div>
 
-إصدار **Fluent Prayer Times 2.0.0** هو أكبر تحديث للبرنامج منذ إطلاقه، ويشمل تطويرًا شاملًا للتطبيق والويدجتس والمثبّت:
+A Windows prayer companion built with WinUI 3: today's prayer times and a countdown to the next one, the Hijri calendar with its occasions, a date converter, adhkar and Hisn Al-Muslim, reminders and a desktop widget. It works offline once your city is set, and follows the system theme in light and dark.
 
-- **🧩 محرّك ويدجتس جديد بالكامل (8 ويدجتس)** مع إمكانية تشغيل أكثر من ويدجت معًا، ودعم **ActiveAcrylic** الشفاف، و3 أوضاع ظهور (فوق النوافذ / عادي / **مثبّت على سطح المكتب خلف النوافذ**)، والتحكم في **الشفافية والحجم وقفل المكان وتجاهل النقرات (Click-Through)** وقائمة كليك يمين سريعة.
-- **🧭 اتجاه القبلة والأوقات الإضافية:** عرض زاوية القبلة والمسافة إلى الكعبة المشرفة، بجانب أوقات **الإمساك والضحى ومنتصف الليل والثلث الأخير من الليل**.
-- **🎚️ تطوير الصوت والتنبيهات:** التحكم في **مستوى الصوت**، و**تدرّج الصوت (Fade-in)**، و**ملف أذان مخصص**، و**تنبيه قبل الأذان** (5–30 دقيقة)، و**تذكير سورة الكهف يوم الجمعة**.
-- **📿 السبحة الإلكترونية وتطوير الأذكار:** تصفية الأذكار حسب التصنيف، نسخ الذكر، وسبحة تفاعلية (`33 / 100 / ∞`).
-- **📅 تقويم هجري تفاعلي وتصدير CSV:** الضغط على أي يوم لمعاينة مواقيته ومناسباته، وتصدير جدول الشهر كاملًا إلى ملف `CSV`.
-- **⚙️ مرونة أكبر في الحساب والمواقع:** تعديل الدقائق يدويًا لكل صلاة، تعديل التاريخ الهجري (`-2` إلى `+2`)، تنسيق **24 ساعة**، وحفظ **المدن المفضلة** للتبديل السريع.
-- **📦 مثبّت ومُحدِّث مطوّران:** تثبيت بدون عائق UAC افتراضيًا، دعم لغات متعددة في المثبّت، الحفاظ على مسار التثبيت السابق، اكتشاف النسخة المحمولة، وعرض ملاحظات الإصدار داخل إشعار التحديث.
-- **🛠️ أكثر من 15 إصلاحًا جوهريًا** للاستقرار والأداء والترجمة الفورية (التفاصيل في [CHANGELOG-2.0.0.md](release/CHANGELOG-2.0.0.md)).
+## Features
 
----
+| Feature | What it does |
+| --- | --- |
+| **Today at a glance** | The five prayers with their times, and a countdown to the next one. |
+| **Calculation methods** | The Egyptian, Umm al-Qura, Muslim World League and other methods, with Asr and high-latitude rules you can set. |
+| **Location** | Detect the city from the system, or pick one from a built-in list of more than 70,000 cities. |
+| **Hijri calendar** | The month at a glance, with the Islamic occasions marked and arrows to move between months. |
+| **Date converter** | Gregorian to Hijri and Hijri to Gregorian, in both directions. |
+| **Adhkar and Hisn Al-Muslim** | The adhkar library with search and favourites. |
+| **Reminders** | Reminder times you choose, with a time picker for each one. |
+| **Fajr alarm** | A separate alarm for Fajr with its own sound and options. |
+| **Desktop widget** | The next prayer and the countdown on the desktop. |
+| **Look and language** | Arabic and English, right-to-left and left-to-right, light and dark, following the system. |
 
-## 🧩 مجموعة الويدجتس الـ 8 في الإصدار 2.0
+## Screenshots
 
-| الويدجت | الوصف |
-|---|---|
-| **1. البطاقة الكلاسيكية المطوّرة** | الصلاة القادمة والعدّاد التنازلي + شريط تقدّم + زر إيقاف الصوت أثناء الأذان |
-| **2. الكبسولة المصغّرة (Mini Pill)** | شريط أفقي نحيف بسطر واحد يعرض الصلاة والوقت والعدّاد |
-| **3. جدول اليوم الكامل** | الصلوات الست كاملة في بطاقة أنيقة مع تمييز الصلاة القادمة |
-| **4. قوس الشمس (Solar Arc)** | منحنى بصري يوضح مسار الشمس والليل وموقعها الحالي بين الشروق والمغرب |
-| **5. الساعة والتاريخ الهجري** | ساعة رقمية + التاريخ الهجري والميلادي + العدّاد للمناسبة الإسلامية القادمة |
-| **6. ويدجت الأذكار والسبحة** | ذكر متجدد مع زر تسبيح تفاعلي (`+1`) وشريط تقدّم وزر للتبديل |
-| **7. ويدجت الصيام ورمضان** | عدّاد الإفطار والإمساك بشريط تقدّم لرمضان وصيام الاثنين والخميس والأيام البيض |
-| **8. الشريط العلوي النحيف** | شريط علوي شفاف يعرض التاريخ الهجري والصلاة القادمة وذكرًا قصيرًا ويختفي مع الألعاب والفيديو |
+<div align="center">
 
----
+| Main window | Adhkar | Date converter |
+| --- | --- | --- |
+| <img src="docs/screenshots/1-main-dark.jpg" width="240"> | <img src="docs/screenshots/2-azkar.png" width="240"> | <img src="docs/screenshots/3-date-converter.jpg" width="240"> |
+| **Hijri calendar** | **Settings** | **Widget** |
+| <img src="docs/screenshots/4-hijri-calendar.jpg" width="240"> | <img src="docs/screenshots/5-settings.png" width="240"> | <img src="docs/screenshots/6-widget.png" width="240"> |
 
-## لقطات الشاشة / Screenshots
+</div>
 
-<p align="center" dir="rtl">
-<strong>النافذة الرئيسية بالمظهر الغامق</strong><br><br>
-<img src="docs/screenshots/1-main-dark.jpg" alt="النافذة الرئيسية بالمظهر الغامق: مواقيت الصلاة اليومية والعدّاد التنازلي للصلاة القادمة." width="450"><br><br>
-مواقيت الصلاة اليومية والعدّاد التنازلي للصلاة القادمة.
-</p>
+## Download and install
 
-<table>
-<tr>
-<td align="center" valign="top" width="50%" dir="rtl">
-<strong>منبه الأذكار</strong><br><br>
-<img src="docs/screenshots/2-azkar.png" alt="azkar" width="280"><br><br>
-عرض الذكر، التصنيفات، السبحة الإلكترونية، وإعداد فترة التذكير.
-</td>
-<td align="center" valign="top" width="50%" dir="rtl">
-<strong>محوّل التاريخ</strong><br><br>
-<img src="docs/screenshots/3-date-converter.jpg" alt="محوّل التاريخ: تحويل التاريخ الهجري إلى التاريخ الميلادي." width="280"><br><br>
-تحويل التاريخ بين الهجري والميلادي.
-</td>
-</tr>
-<tr>
-<td align="center" valign="top" width="50%" dir="rtl">
-<strong>التقويم الهجري</strong><br><br>
-<img src="docs/screenshots/4-hijri-calendar.jpg" alt="التقويم الهجري: أيام الشهر والمناسبات الإسلامية مع أسهم التنقل بين الأشهر." width="280"><br><br>
-أيام الشهر والمناسبات الإسلامية مع معاينة مواقيت أي يوم وتصدير CSV.
-</td>
-<td align="center" valign="top" width="50%" dir="rtl">
-<strong>الإعدادات</strong><br><br>
-<img src="docs/screenshots/5-settings.png" alt="settings" width="280"><br><br>
-اللغة، المظهر، لون السمة، معرض الويدجتس، الصوت، وإعدادات الحساب.
-</td>
-</tr>
-<tr>
-<td colspan="2" align="center" dir="rtl">
-<strong>بطاقة التمرير فوق الأيقونة</strong><br><br>
-<img src="docs/screenshots/7-hover.png" alt="hover" width="280"><br><br>
-الوقت المتبقي للصلاة القادمة مع المدينة وموعد الصلاة.
-</td>
-</tr>
-<tr>
-<td colspan="2" align="center" dir="rtl">
-<strong>ويدجت سطح المكتب</strong><br><br>
-<img src="docs/screenshots/6-widget.png" alt="widget" width="280"><br><br>
-واحد من 8 ويدجتس عائمة قابلة للتخصيص بالكامل.
-</td>
-</tr>
-</table>
+The current version is **2.0.1**. Three Windows x64 downloads are on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest):
 
-## ✨ المميزات الكاملة
+| File | Use it when |
+| --- | --- |
+| Portable ZIP | You want to unzip and run the app without installing anything. |
+| Installer | You want it installed with the runtime files included. |
+| Full offline ZIP | You want the installer plus Microsoft's own offline runtime installers. |
 
-**المواقيت والتذكير**
-- **عدّاد الصلاة القادمة** مع التاريخ الهجري والميلادي وتنسيق **12 أو 24 ساعة**.
-- **الأوقات الإضافية والقبلة**: الإمساك، الضحى، منتصف الليل، الثلث الأخير، وزاوية القبلة والمسافة للكعبة.
-- **الأذان والإقامة والتنبيه المسبق**: تنبيه قبل الأذان (5–30 دقيقة)، ثم «حان وقت الاذان»، ثم عدّاد الإقامة، ثم «حان وقت الاقامة»، مع **تذكير سورة الكهف يوم الجمعة**.
-- **أصوات الأذان والإقامة**: افتراضي، مختصر، كامل، أو **ملف صوت مخصص** مع التحكم في **مستوى الصوت** و**التدرّج الصوتي (Fade-in)**.
-- **منبه الأذكار والسبحة الإلكترونية**: تصفية حسب التصنيف، نسخ الذكر، سبحة إلكترونية تفاعلية، وتنبيهات دورية من «حصن المسلم».
-- **أي مدينة في العالم + المدن المفضلة**: بحث عالمي، تحديد تلقائي، إحداثيات يدوية، تعديل دقائق يدوي لكل صلاة، وحفظ المدن المفضلة.
+## Requirements
 
-**التقويم والتاريخ**
-- **التقويم الهجري التفاعلي**: معاينة مواقيت ومناسبات أي يوم بنقرة واحدة، تعديل التاريخ الهجري (`±2` يوم)، وتصدير الشهر بصيغة `CSV`.
-- **محوّل التاريخ** بين الهجري والميلادي.
+- Windows 11 x64.
+- An internet connection only to look up a city the first time; the times themselves are calculated on the machine.
 
-**اللغات والمظهر**
-- **11 لغة** مع دعم RTL كامل للعربية والأردية والفارسية، وترتيب أبجدي للدول حسب لغة الواجهة.
-- خلفية Mica Alt أو Mica أو Acrylic، ومظهر فاتح أو غامق أو حسب النظام، ولون تطبيق مخصص ينعكس على الواجهة والتقويم والويدجتس.
-- يعمل دون اتصال بالإنترنت مع كاش محفوظ لعدة مدن.
+## Project structure
 
-## 📦 التثبيت
-1. نزّل `FluentPrayerTimes-v2.0.1-installer-win-x64.exe` من صفحة [Releases](../../releases/latest) وشغّله.
-2. إذا ظهر SmartScreen فاضغط **More info** ثم **Run anyway** (البرنامج غير موقَّع).
+```
+fluent-prayer-times/
+├── src/FluentPrayerTimes/        the app, in WinUI 3
+├── tests/                        calculation, location, parity and resilience tests
+├── docs/
+│   ├── app-icon.png              the app icon used by this README
+│   └── screenshots/              the screenshots above
+├── installer/                    the installer script
+└── .dockur-test/                 the real Windows 11 VM test
+```
 
-- **Installer**: مثبّت حديث متعدد اللغات مع خيار التثبيت للمستخدم الحالي أو لجميع المستخدمين، واختصارات اختيارية، وخيار التشغيل مع بدء ويندوز.
-- **Portable**: فك ضغط الملف كاملًا وشغّل `FluentPrayerTimes.exe`، مع إبقاء الملفات معًا.
-- **Full**: النسخة المحمولة والمثبّت في ملف واحد.
+## Branches and releases
 
-**المتطلبات:** Windows 10 (1809 أو أحدث) / Windows 11، بمعمارية x64.
+`main` is the only branch, and every change lands on it. Releases are cut from `main` as signed packages published on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases), and the notes for each one live in `RELEASE_NOTES.md`, not in this file.
 
-## 🕋 مصدر المواقيت
-تُحسب المواقيت داخل البرنامج بالثواني لطرق الحساب القائمة على الزوايا (الهيئة المصرية العامة للمساحة، رابطة العالم الإسلامي، كراتشي، أمريكا الشمالية، الكويت، والزوايا المخصصة)، ثم تُقرَّب الصلوات لأقرب دقيقة ويُقرَّب الشروق لأسفل. باقي الطرق، والأماكن القطبية، والتاريخ الهجري والمنطقة الزمنية من [Aladhan API](https://aladhan.com/prayer-times-api).
+## License
 
-## 📄 الترخيص
-[MIT](LICENSE) © محمد النجار · brought to you by app.instinct AI
+MIT. See [LICENSE](LICENSE).
 
-## الخصوصية
-تُحفظ إعداداتك وموقعك المختار على جهازك فقط. لا يوجد حساب مستخدم أو تتبع إعلاني.
-- Aladhan: يستقبل الإحداثيات والتاريخ وإعدادات الحساب لتحميل المواقيت والمنطقة الزمنية.
-- BigDataCloud: يستقبل الإحداثيات ولغة الواجهة لمعرفة اسم المدينة والدولة.
-- Open-Meteo: يستقبل نص البحث عن المدينة، ولغة الواجهة، والدولة إن اخترتها.
-- Windows: يُطلب إذن تحديد الموقع من النظام. إذا تعذر ذلك، يُستخدم ipwho.is ثم ipinfo.io للحصول على موقع تقريبي من عنوان IP.
-- GitHub: للتحقق من الإصدارات وتنزيل التحديثات فقط.
+<div align="center">
+
+**brought to you by [Instinct](https://instinct.com)**
+
+</div>
