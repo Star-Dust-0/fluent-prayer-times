@@ -69,8 +69,12 @@ function CloseAppDialogs($procId){
     $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty,'#32770')
     $dlgs = $root.FindAll([System.Windows.Automation.TreeScope]::Children,$cond)
     foreach ($d in $dlgs) {
-      if ($d.Current.ProcessId -ne $procId) { continue }
       $title = $d.Current.Name
+      # The Windows location consent prompt is owned by another process; it still
+      # covers the app, so it is dismissed too.
+      # Any modal dialog covering the app is dismissed, whoever owns it: the
+      # Windows location consent prompt belongs to another process.
+      $isLocation = $title -match 'location|Location|الموقع'
       $btnCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)
       $buttons = $d.FindAll([System.Windows.Automation.TreeScope]::Descendants,$btnCond)
       $pick = $null
@@ -108,6 +112,9 @@ Expand-Archive C:\app.zip C:\app -Force
 $exe = Get-ChildItem C:\app -Recurse -Filter *.exe | ? { $_.Name -match $ExeMatch } | select -First 1
 if (-not $exe) { "ERROR: no exe matches '$ExeMatch'"; exit 1 }
 "exe: $($exe.FullName)"
+# Deny the OS location consent store so the app never raises the Windows
+# location prompt over the window we are about to capture.
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" /v Value /t REG_SZ /d Deny /f | Out-Null
 Start-Process $exe.FullName
 
 # Wait for the app's own top-level window (not just the process).
@@ -138,7 +145,11 @@ $fg = [VmWin]::GetForegroundWindow()
 "foreground matches app: $($fg -eq $hwnd)"
 
 # One more dialog pass in case the app raised one after it came forward.
-CloseAppDialogs $app.Id | Out-Null
+for ($round = 0; $round -lt 8; $round++) {
+  $closed = CloseAppDialogs $app.Id
+  if ($closed.Count -eq 0) { break }
+  Start-Sleep 2
+}
 Start-Sleep 2
 
 FitWindow $hwnd
