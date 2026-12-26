@@ -2,7 +2,7 @@
   <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
 </p>
 
-# 🕌 Fluent Prayer Times `v2.0.0`
+# 🕌 Fluent Prayer Times `v2.0.1`
 ### مواقيت الصلاة لنظام Windows
 
 [English](README.en.md) · **العربية** · [سجل تغييرات v2.0.0](release/CHANGELOG-2.0.0.md)
@@ -112,7 +112,7 @@
 - يعمل دون اتصال بالإنترنت مع كاش محفوظ لعدة مدن.
 
 ## 📦 التثبيت
-1. نزّل `FluentPrayerTimes-v2.0.0-installer-win-x64.exe` من صفحة [Releases](../../releases/latest) وشغّله.
+1. نزّل `FluentPrayerTimes-v2.0.1-installer-win-x64.exe` من صفحة [Releases](../../releases/latest) وشغّله.
 2. إذا ظهر SmartScreen فاضغط **More info** ثم **Run anyway** (البرنامج غير موقَّع).
 
 - **Installer**: مثبّت حديث متعدد اللغات مع خيار التثبيت للمستخدم الحالي أو لجميع المستخدمين، واختصارات اختيارية، وخيار التشغيل مع بدء ويندوز.
