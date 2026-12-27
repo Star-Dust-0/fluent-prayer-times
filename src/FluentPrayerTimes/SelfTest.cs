@@ -47,9 +47,9 @@ internal static class SelfTest
 			s.IqamaMin = new int[6] { 30, 0, 25, 20, 10, 40 };
 			Check("custom iqama per prayer", s.IqamaFor(0) == 30 && s.IqamaFor(2) == 25 && s.IqamaFor(4) == 10 && s.IqamaFor(5) == 40);
 			Check("custom Dhuhr 25: 12:24 iqama, 12:25 now", D("12:24").Phase == Times.Phase.Iqama && D("12:25").Phase == Times.Phase.IqamaNow);
-			Settings settings = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s));
+			Settings? settings = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s));
 			Check("settings round trip", settings != null && settings.IqamaFor(0) == 30 && settings.AdhanSound == "default");
-			Check("old settings.json without new fields", JsonSerializer.Deserialize<Settings>("{\"NotifyAdhan\":true}").IqamaFor(4) == 15);
+			Check("old settings.json without new fields", JsonSerializer.Deserialize<Settings>("{\"NotifyAdhan\":true}")?.IqamaFor(4) == 15);
 			Check("minutes only, partial minute rounds up", Times.FmtMinutes(TimeSpan.FromSeconds(30.0)) == "1" && Times.FmtMinutes(TimeSpan.FromMinutes(13.0)) == "13");
 			Check("location method starts automatic", s.CalculationMethod == -1 && !Times.CalculationQuery(s).Contains("method="));
 			string text = Times.CacheKey(s, day);
@@ -62,14 +62,14 @@ internal static class SelfTest
 			s.FajrAngle = 19.5;
 			s.IshaAngle = 17.5;
 			Check("custom angles invariant", Times.CalculationQuery(s).Contains("methodSettings=19.5,null,17.5"));
-			Check("custom settings round trip", JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s)).FajrAngle == 19.5);
+			Check("custom settings round trip", JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s))?.FajrAngle == 19.5);
 			Check("newer stable release gives installer url", MainWindow.UpdateDownload(Rel(Rj("v9.0.0", draft: false, pre: false, "FluentPrayerTimes-v9.0.0-installer-win-x64.exe")), new Version(1, 1, 1)) != null);
 			Check("obsolete runtime-dependent installer rejected", MainWindow.UpdateDownload(Rel(Rj("v9.0.0", draft: false, pre: false, "FluentPrayerTimes-v9.0.0-installer-.NET-runtime-dependent-win-x64.exe")), new Version(1, 1, 1)) == null);
 			Check("update found when GitHub reports canonical repo casing", MainWindow.UpdateDownload(Rel(Rc("v9.0.0", "FluentPrayerTimes-v9.0.0-installer-win-x64.exe")), new Version(1, 1, 1)) == "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v9.0.0/FluentPrayerTimes-v9.0.0-installer-win-x64.exe");
             bool foreignRejected = MainWindow.UpdateDownload(Rel("{\"draft\":false,\"prerelease\":false,\"tag_name\":\"v9.0.0\",\"assets\":[{\"name\":\"FluentPrayerTimes-v9.0.0-installer-win-x64.exe\",\"browser_download_url\":\"https://github.com/someone-else/other/releases/download/v9.0.0/test.exe\"}]}"), new Version(1,1,1)) == null;
             Check("foreign repository download URL rejected", foreignRejected);
 
-			UpdateAsset updateAsset = MainWindow.UpdateAssetFor(Rel("{\"draft\":false,\"prerelease\":false,\"tag_name\":\"v9.0.0\",\"assets\":[{\"name\":\"FluentPrayerTimes-v9.0.0-installer-win-x64.exe\",\"size\":1234,\"digest\":\"sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"browser_download_url\":\"https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v9.0.0/FluentPrayerTimes-v9.0.0-installer-win-x64.exe\"}]}"), new Version(1, 1, 1));
+			UpdateAsset? updateAsset = MainWindow.UpdateAssetFor(Rel("{\"draft\":false,\"prerelease\":false,\"tag_name\":\"v9.0.0\",\"assets\":[{\"name\":\"FluentPrayerTimes-v9.0.0-installer-win-x64.exe\",\"size\":1234,\"digest\":\"sha256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"browser_download_url\":\"https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v9.0.0/FluentPrayerTimes-v9.0.0-installer-win-x64.exe\"}]}"), new Version(1, 1, 1));
 			Check("update asset carries size and sha256 digest", updateAsset != null && updateAsset.Size == 1234 && updateAsset.Sha256 == "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
 			Check("download host: github.com and its asset hosts only", UpdateInstaller.IsTrustedSource(new Uri("https://github.com/a/b")) && UpdateInstaller.IsTrustedSource(new Uri("https://release-assets.githubusercontent.com/x")) && !UpdateInstaller.IsTrustedSource(new Uri("https://evil.example/x")) && !UpdateInstaller.IsTrustedSource(new Uri("http://github.com/a")) && !UpdateInstaller.IsTrustedSource(new Uri("https://githubusercontent.com.evil.example/x")));
 			string tmp = Path.Combine(Path.GetTempPath(), "fpt-verify-" + Guid.NewGuid().ToString("N"));

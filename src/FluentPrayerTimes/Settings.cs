@@ -41,11 +41,29 @@ public class Settings
 
 	public bool WidgetFreePosition { get; set; }
 
+	public bool WidgetShowSeconds { get; set; }
+
+	public bool WidgetShowMeta { get; set; }
+
+	public bool WidgetShowProgress { get; set; } = true;
+
+	public string WidgetBackdrop { get; set; } = "acrylic";
+
+	public bool WidgetAccentBorder { get; set; }
+
+	public bool WidgetHideFullscreen { get; set; } = true;
+
 	public Dictionary<string, WidgetPlacement> WidgetPositions { get; set; } = new Dictionary<string, WidgetPlacement>();
 
 	public bool NotifyAdhan { get; set; } = true;
 
+	public bool RespectFocusAssist { get; set; }
+
+	public bool GlobalHotkeyEnabled { get; set; }
+
 	public string Accent { get; set; } = "";
+
+	public bool UseSystemAccent { get; set; }
 
 	public bool AutoUpdate { get; set; } = true;
 
@@ -196,6 +214,8 @@ public class Settings
 			loaded.PrayerOffsets = new int[6];
 		loaded.WidgetOpacity = Math.Clamp(loaded.WidgetOpacity <= 0 ? 0.95 : loaded.WidgetOpacity, 0.35, 1.0);
 		loaded.WidgetScale = Math.Clamp(loaded.WidgetScale <= 0 ? 1.0 : loaded.WidgetScale, 0.8, 1.35);
+		if (loaded.WidgetBackdrop is not ("acrylic" or "micaalt" or "solid"))
+			loaded.WidgetBackdrop = "acrylic";
 		loaded.SoundVolume = Math.Clamp(loaded.SoundVolume < 0 ? 1.0 : loaded.SoundVolume, 0.0, 1.0);
 		loaded.HijriOffset = Math.Clamp(loaded.HijriOffset, -2, 2);
 		loaded.PreAdhanMinutes = Math.Clamp(loaded.PreAdhanMinutes, 0, 60);

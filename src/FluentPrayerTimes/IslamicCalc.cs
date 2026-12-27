@@ -119,13 +119,16 @@ public static class IslamicCalc
         }
     }
 
+    private static readonly UmAlQuraCalendar SharedUmAlQura = new UmAlQuraCalendar();
+    private static readonly object OccasionCacheLock = new();
+    private static (DateTime day, int offset, OccasionInfo? info)? _occasionCache;
+
     public static (int y, int m, int d) AdjustedHijri(DateTime dt, int offsetDays)
     {
-        UmAlQuraCalendar cal = new UmAlQuraCalendar();
         DateTime shifted = dt.Date.AddDays(Math.Clamp(offsetDays, -2, 2));
-        if (shifted < cal.MinSupportedDateTime) shifted = cal.MinSupportedDateTime;
-        if (shifted > cal.MaxSupportedDateTime) shifted = cal.MaxSupportedDateTime;
-        return (cal.GetYear(shifted), cal.GetMonth(shifted), cal.GetDayOfMonth(shifted));
+        if (shifted < SharedUmAlQura.MinSupportedDateTime) shifted = SharedUmAlQura.MinSupportedDateTime;
+        if (shifted > SharedUmAlQura.MaxSupportedDateTime) shifted = SharedUmAlQura.MaxSupportedDateTime;
+        return (SharedUmAlQura.GetYear(shifted), SharedUmAlQura.GetMonth(shifted), SharedUmAlQura.GetDayOfMonth(shifted));
     }
 
     public static FastingInfo? GetFastingInfo(DateTime now, Dictionary<string, string>? today, Dictionary<string, string>? tomorrow, int hijriOffset)
@@ -183,10 +186,15 @@ public static class IslamicCalc
 
     public static OccasionInfo? NextOccasion(DateTime now, int hijriOffset)
     {
+        int clamped = Math.Clamp(hijriOffset, -2, 2);
+        lock (OccasionCacheLock)
+        {
+            if (_occasionCache.HasValue && _occasionCache.Value.day == now.Date && _occasionCache.Value.offset == clamped)
+                return _occasionCache.Value.info;
+        }
         try
         {
-            UmAlQuraCalendar cal = new UmAlQuraCalendar();
-            var (y, _, _) = AdjustedHijri(now, hijriOffset);
+            var (y, _, _) = AdjustedHijri(now, clamped);
             (int m, int d, string key)[] major =
             {
                 (1, 1, "رأس السنة الهجرية"),
@@ -200,20 +208,25 @@ public static class IslamicCalc
                 (12, 10, "عيد الأضحى المبارك")
             };
 
-            DateTime baseDay = now.Date.AddDays(Math.Clamp(hijriOffset, -2, 2));
+            DateTime baseDay = now.Date.AddDays(clamped);
+            int maxYear = SharedUmAlQura.GetYear(SharedUmAlQura.MaxSupportedDateTime) - 1;
             OccasionInfo? best = null;
             for (int yr = y; yr <= y + 1; yr++)
             {
                 foreach (var (m, d, key) in major)
                 {
-                    if (yr > cal.GetYear(cal.MaxSupportedDateTime) - 1) continue;
-                    DateTime g = cal.ToDateTime(yr, m, d, 0, 0, 0, 0);
+                    if (yr > maxYear) continue;
+                    DateTime g = SharedUmAlQura.ToDateTime(yr, m, d, 0, 0, 0, 0);
                     int diff = (g.Date - baseDay).Days;
                     if (diff >= 0 && (best == null || diff < best.DaysUntil))
                     {
                         best = new OccasionInfo(key, diff, d, m);
                     }
                 }
+            }
+            lock (OccasionCacheLock)
+            {
+                _occasionCache = (now.Date, clamped, best);
             }
             return best;
         }

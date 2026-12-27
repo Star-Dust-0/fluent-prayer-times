@@ -16,6 +16,8 @@ internal sealed class CalendarPage : StackPanel
 {
 	private readonly Settings? _s;
 
+	private readonly nint _ownerHwnd;
+
 	private int _y;
 
 	private int _m;
@@ -89,9 +91,10 @@ internal sealed class CalendarPage : StackPanel
 
 	private int HijriOffset => _s?.HijriOffset ?? 0;
 
-	public CalendarPage(Settings? s = null)
+	public CalendarPage(Settings? s = null, nint ownerHwnd = 0)
 	{
 		_s = s;
+		_ownerHwnd = ownerHwnd;
 		base.Spacing = 10.0;
 		(_y, _m, _) = IslamicCalc.AdjustedHijri(CityToday(), HijriOffset);
 		base.Children.Add(new TextBlock
@@ -261,7 +264,7 @@ internal sealed class CalendarPage : StackPanel
 		_dayPreviewCard.Visibility = Visibility.Visible;
 	}
 
-	private void ExportMonthCsv()
+	private async void ExportMonthCsv()
 	{
 		try
 		{
@@ -286,9 +289,19 @@ internal sealed class CalendarPage : StackPanel
 				}
 				sb.AppendLine($"\"{hijriStr}\",{gregStr},\"{dayName}\",{string.Join(",", cols)}");
 			}
-			string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-			if (string.IsNullOrEmpty(docs)) docs = App.AppData;
-			string path = System.IO.Path.Combine(docs, $"FluentPrayerTimes-{_y}-{_m:00}.csv");
+			string suggested = $"FluentPrayerTimes-{_y}-{_m:00}";
+			string? path = null;
+			if (_ownerHwnd != IntPtr.Zero && !App.TestMode)
+			{
+				path = await WindowsNative.PickCsvSavePathAsync(_ownerHwnd, suggested);
+				if (string.IsNullOrEmpty(path)) return;
+			}
+			else
+			{
+				string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+				if (string.IsNullOrEmpty(docs)) docs = App.AppData;
+				path = System.IO.Path.Combine(docs, suggested + ".csv");
+			}
 			File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
 			_exportStatus.Text = L.T("تم حفظ الملف في: ") + path;
 		}

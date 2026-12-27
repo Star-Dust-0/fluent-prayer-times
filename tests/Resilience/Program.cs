@@ -160,6 +160,42 @@ var dispIqama = Times.State(inIqama, winter, winter, progSettings, winter)!;
 double progIqama = Times.PrayerProgress(inIqama, dispIqama, winter, winter, progSettings);
 Check("Iqama phase progress reflects elapsed iqama time", dispIqama.Phase == Times.Phase.Iqama && Math.Abs(progIqama - (5.0 / progSettings.IqamaFor(4))) < 0.01);
 
+// v2.1 native & widget regression checks
+var resetClock = new Clock();
+var resetPolicy = new ReloadPolicy(resetClock);
+resetPolicy.Begin();
+resetPolicy.Finish(false);
+Check("policy waits after failure before reset", !resetPolicy.Due);
+resetPolicy.Reset();
+Check("policy immediately due after wake/time Reset()", resetPolicy.Due);
+
+var v21Settings = new Settings
+{
+    WidgetShowSeconds = true,
+    WidgetShowMeta = true,
+    WidgetShowProgress = false,
+    WidgetBackdrop = "micaalt",
+    WidgetAccentBorder = true,
+    WidgetHideFullscreen = false,
+    UseSystemAccent = true,
+    RespectFocusAssist = true,
+    GlobalHotkeyEnabled = true
+};
+var v21RoundTrip = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(v21Settings))!;
+Check("v2.1 widget & native settings round-trip",
+    v21RoundTrip.WidgetShowSeconds && v21RoundTrip.WidgetShowMeta && !v21RoundTrip.WidgetShowProgress &&
+    v21RoundTrip.WidgetBackdrop == "micaalt" && v21RoundTrip.WidgetAccentBorder && !v21RoundTrip.WidgetHideFullscreen &&
+    v21RoundTrip.UseSystemAccent && v21RoundTrip.RespectFocusAssist && v21RoundTrip.GlobalHotkeyEnabled);
+var v21Default = new Settings();
+Check("v2.1 default settings safe for existing users & CI",
+    !v21Default.WidgetShowSeconds && !v21Default.WidgetShowMeta && v21Default.WidgetShowProgress &&
+    v21Default.WidgetBackdrop == "acrylic" && !v21Default.WidgetAccentBorder && v21Default.WidgetHideFullscreen &&
+    !v21Default.UseSystemAccent && !v21Default.RespectFocusAssist && !v21Default.GlobalHotkeyEnabled);
+
+var occ1 = IslamicCalc.NextOccasion(date, 0);
+var occ2 = IslamicCalc.NextOccasion(date.AddHours(6), 0);
+Check("NextOccasion cached consistently within same day", occ1 != null && occ2 != null && occ1 == occ2);
+
 Console.WriteLine($"{checks} resilience checks passed");
 
 sealed class Clock : TimeProvider

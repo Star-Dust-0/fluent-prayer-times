@@ -82,6 +82,7 @@
                                     </StackPanel.Children>
                                 </StackPanel>
                                 <ProgressBar x:Name="ClassicProgress" Minimum="0" Maximum="100" Value="0" Height="3" Margin="6,2,6,0" />
+                                <TextBlock x:Name="TxtMeta" FontSize="10" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <Button x:Name="BtnStopWidgetAudio" Content="إيقاف الصوت" FontSize="11" Padding="8,2" HorizontalAlignment="Center" Margin="0,4,0,0" Visibility="Collapsed" />
                             </StackPanel.Children>
                         </StackPanel>

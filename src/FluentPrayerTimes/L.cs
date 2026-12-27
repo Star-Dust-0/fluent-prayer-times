@@ -86,7 +86,7 @@ public static class L
 
 	public static string T(string ar)
 	{
-		if (Lang == "ar" || !Strings.Table.TryGetValue(ar, out string[] value))
+		if (Lang == "ar" || !Strings.Table.TryGetValue(ar, out string[]? value))
 		{
 			return ar;
 		}

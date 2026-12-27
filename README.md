@@ -7,29 +7,29 @@
 **Prayer times, the Hijri calendar and adhkar, in a native Windows 11 app.**
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011-blue)
-![Version](https://img.shields.io/badge/version-2.0.1-orange)
+![Version](https://img.shields.io/badge/version-2.1.0-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-[Download](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#download-and-install)
+[Website](https://star-dust-0.github.io/fluent-prayer-times/) · [Download](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#download-and-install)
 
 </div>
 
-A Windows prayer companion built with WinUI 3: today's prayer times and a countdown to the next one, the Hijri calendar with its occasions, a date converter, adhkar and Hisn Al-Muslim, reminders and a desktop widget. It works offline once your city is set, and follows the system theme in light and dark.
+A native Windows 10/11 prayer companion built with WinUI 3 and .NET 10: today's prayer times with a real inter-prayer progress bar, 10 customizable desktop widgets, native Windows 11 notifications with quick Stop Audio actions, the Hijri calendar with CSV export, a date converter, adhkar and electronic Tasbih. It works offline once your city is set, and follows the system theme and Windows accent color.
 
 ## Features
 
 | Feature | What it does |
 | --- | --- |
-| **Today at a glance** | The five prayers with their times, and a countdown to the next one. |
-| **Calculation methods** | The Egyptian, Umm al-Qura, Muslim World League and other methods, with Asr and high-latitude rules you can set. |
-| **Location** | Detect the city from the system, or pick one from a built-in list of more than 70,000 cities. |
-| **Hijri calendar** | The month at a glance, with the Islamic occasions marked and arrows to move between months. |
-| **Date converter** | Gregorian to Hijri and Hijri to Gregorian, in both directions. |
-| **Adhkar and Hisn Al-Muslim** | The adhkar library with search and favourites. |
-| **Reminders** | Reminder times you choose, with a time picker for each one. |
-| **Fajr alarm** | A separate alarm for Fajr with its own sound and options. |
-| **Desktop widget** | The next prayer and the countdown on the desktop. |
-| **Look and language** | Arabic and English, right-to-left and left-to-right, light and dark, following the system. |
+| **Today at a glance** | All prayers with real inter-prayer progress bar, extra times (Imsak, Duha, Midnight, Last Third), and Qibla direction & distance. |
+| **Calculation methods** | The Egyptian, Umm al-Qura, Muslim World League and 20+ methods, with Asr, high-latitude rules, and per-prayer minute offsets. |
+| **Location** | Native Windows Geolocation API, built-in city directory, global search, and saved favorite cities. |
+| **10 Desktop widgets** | Classic, Mini Pill, Full Schedule, Solar Arc, Islamic Clock, Dhikr & Tasbih, Fasting & Ramadan, Slim Edge Bar, Extra Times & Qibla Compass, and Daily Timeline Strip — with presets, opacity, scale, seconds, layers, and multi-monitor support. |
+| **Native Windows APIs** | Windows 11 App Notifications with Stop Audio action, live System Accent sync, Focus Assist respect, wake/time/display event recovery, native FilePickers, DWM dark mode, and optional `Ctrl+Alt+P` global hotkey. |
+| **Hijri calendar** | Umm al-Qura monthly view with Islamic occasions, day prayer previews, Hijri offset, and native CSV export. |
+| **Date converter** | Gregorian to Hijri and Hijri to Gregorian, in both directions, offline. |
+| **Adhkar & Tasbih** | Curated Hisn Al-Muslim library with category filter, copy, periodic reminders, and electronic Tasbih synced with the desktop widget. |
+| **Audio & reminders** | Volume control, fade-in, custom Adhan/Iqama audio files, pre-Adhan reminder, and Friday Surah Al-Kahf reminder. |
+| **Look and language** | 12 languages with full RTL/LTR, Mica / Mica Alt / Acrylic, light and dark, following the system. |
 
 ## Screenshots
 
@@ -45,7 +45,7 @@ A Windows prayer companion built with WinUI 3: today's prayer times and a countd
 
 ## Download and install
 
-The current version is **2.0.1**. Three Windows x64 downloads are on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest):
+The current version is **2.1.0**. Three Windows x64 downloads are on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) (or via the [official website](https://star-dust-0.github.io/fluent-prayer-times/)):
 
 | File | Use it when |
 | --- | --- |
@@ -55,7 +55,7 @@ The current version is **2.0.1**. Three Windows x64 downloads are on the [releas
 
 ## Requirements
 
-- Windows 11 x64.
+- Windows 10 (1809+) or Windows 11 x64.
 - An internet connection only to look up a city the first time; the times themselves are calculated on the machine.
 
 ## Project structure
@@ -65,6 +65,7 @@ fluent-prayer-times/
 ├── src/FluentPrayerTimes/        the app, in WinUI 3
 ├── tests/                        calculation, location, parity and resilience tests
 ├── docs/
+│   ├── index.html                GitHub Pages showcase website
 │   ├── app-icon.png              the app icon used by this README
 │   └── screenshots/              the screenshots above
 ├── installer/                    the installer script

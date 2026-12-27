@@ -24,4 +24,9 @@ internal sealed record WidgetSnapshot(
     IslamicCalc.FastingInfo? Fasting,
     IslamicCalc.OccasionInfo? NextOccasion,
     double SolarProgress,
-    bool IsDay);
+    bool IsDay,
+    string CountWithSeconds = "",
+    IslamicCalc.ExtraTimes? Extras = null,
+    double QiblaAngle = 0.0,
+    string QiblaDirection = "",
+    double DistanceKm = 0.0);
