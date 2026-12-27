@@ -14,6 +14,7 @@ internal static class Sounds
     private static CancellationTokenSource? _fadeCts;
     private static readonly string[] Extensions = { ".mp3", ".wav", ".m4a", ".wma", ".aac" };
     internal static bool Playing { get { lock (Gate) return _player != null; } }
+    internal static event Action<bool>? PlayingChanged;
     public static string Dir => Path.Combine(AppContext.BaseDirectory, "Audio");
 
     private static string? FindFile(string name)
@@ -52,8 +53,13 @@ internal static class Sounds
             lock (Gate)
             {
                 Stop();
-                player = new MediaPlayer { Source = MediaSource.CreateFromUri(new Uri(source.Value.path)) };
-                player.Volume = fadeIn && targetVol > 0.05 ? 0.05 : targetVol;
+                player = new MediaPlayer
+                {
+                    Source = MediaSource.CreateFromUri(new Uri(source.Value.path)),
+                    AudioCategory = MediaPlayerAudioCategory.Alerts,
+                    AudioDeviceType = MediaPlayerAudioDeviceType.Multimedia,
+                    Volume = fadeIn && targetVol > 0.05 ? 0.05 : targetVol
+                };
                 _player = player;
                 _fadeCts = new CancellationTokenSource();
                 fadeToken = _fadeCts.Token;
@@ -62,6 +68,7 @@ internal static class Sounds
                 player.MediaFailed += (_, _) => Release(player);
                 player.Play();
             }
+            NotifyPlaying(true);
             if (fadeIn && targetVol > 0.05)
             {
                 _ = Task.Run(async () =>
@@ -86,18 +93,29 @@ internal static class Sounds
 
     private static void Release(MediaPlayer player)
     {
+        bool changed = false;
         lock (Gate)
         {
             if (!ReferenceEquals(_player, player)) return;
             _player = null;
+            changed = true;
             try { _fadeCts?.Cancel(); _fadeCts?.Dispose(); _fadeCts = null; } catch { }
             try { player.Source = null; player.Dispose(); }
             catch (Exception e) { Log.Error("sound-release", e); }
         }
+        if (changed) NotifyPlaying(false);
+    }
+
+    private static void NotifyPlaying(bool playing)
+    {
+        try { PlayingChanged?.Invoke(playing); }
+        catch { }
     }
 
     public static void Stop()
     {
-        lock (Gate) { if (_player != null) Release(_player); }
+        MediaPlayer? current;
+        lock (Gate) { current = _player; }
+        if (current != null) Release(current);
     }
 }

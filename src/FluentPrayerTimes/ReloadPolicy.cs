@@ -11,4 +11,5 @@ internal sealed class ReloadPolicy
     internal bool Due => !Running && (!_last.HasValue || _clock.GetElapsedTime(_last.Value) >= TimeSpan.FromSeconds(Math.Min(300, 5 * Math.Pow(2, Math.Min(_failures, 6)))));
     internal bool Begin() { if (Running) return false; Running = true; _last = _clock.GetTimestamp(); return true; }
     internal void Finish(bool success) { Running = false; _failures = success ? 0 : Math.Min(_failures + 1, 6); }
+    internal void Reset() { _last = null; _failures = 0; }
 }

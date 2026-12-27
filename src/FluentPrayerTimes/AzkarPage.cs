@@ -14,6 +14,10 @@ internal sealed class AzkarPage : StackPanel
 
 	private readonly Action _changed;
 
+	private readonly Action? _tasbihChanged;
+
+	private Microsoft.UI.Dispatching.DispatcherQueueTimer? _tasbihSaveTimer;
+
 	private readonly TextBlock _text = new TextBlock
 	{
 		FontSize = 22.0,
@@ -89,10 +93,11 @@ internal sealed class AzkarPage : StackPanel
 		return HijriUtil.Card(child, pad);
 	}
 
-	public AzkarPage(Settings s, Action changed)
+	public AzkarPage(Settings s, Action changed, Action? tasbihChanged = null)
 	{
 		_s = s;
 		_changed = changed;
+		_tasbihChanged = tasbihChanged;
 		ControlIds.Set(_tgl, "AzkarToggle");
 		ControlIds.Set(_cmb, "AzkarPreset");
 		ControlIds.Set(_custom, "AzkarCustom");
@@ -181,16 +186,18 @@ internal sealed class AzkarPage : StackPanel
 			{
 				_s.TasbihCount = 1;
 			}
-			_s.Save();
+			ScheduleTasbihSave();
 			UpdateTasbih();
+			_tasbihChanged?.Invoke();
 		};
 		Button btnReset = new Button { Content = L.T("تصفير") };
 		ControlIds.Set(btnReset, "TasbihReset");
 		btnReset.Click += delegate
 		{
 			_s.TasbihCount = 0;
-			_s.Save();
+			ScheduleTasbihSave();
 			UpdateTasbih();
+			_tasbihChanged?.Invoke();
 		};
 		ComboBox cmbTarget = new ComboBox { MinWidth = 90.0 };
 		cmbTarget.Items.Add("33");
@@ -205,6 +212,7 @@ internal sealed class AzkarPage : StackPanel
 				_s.TasbihTarget = Targets[cmbTarget.SelectedIndex];
 				_s.Save();
 				UpdateTasbih();
+				_tasbihChanged?.Invoke();
 			}
 		};
 		tasbihRow.Children.Add(btnCount);
@@ -304,6 +312,25 @@ internal sealed class AzkarPage : StackPanel
 			}
 		}
 		Show();
+	}
+
+	public void RefreshTasbih() => UpdateTasbih();
+
+	private void ScheduleTasbihSave()
+	{
+		if (DispatcherQueue == null)
+		{
+			_s.Save();
+			return;
+		}
+		if (_tasbihSaveTimer == null)
+		{
+			_tasbihSaveTimer = DispatcherQueue.CreateTimer();
+			_tasbihSaveTimer.Interval = TimeSpan.FromMilliseconds(500);
+			_tasbihSaveTimer.IsRepeating = false;
+			_tasbihSaveTimer.Tick += delegate { _s.Save(); };
+		}
+		_tasbihSaveTimer.Start();
 	}
 
 	private void UpdateTasbih()

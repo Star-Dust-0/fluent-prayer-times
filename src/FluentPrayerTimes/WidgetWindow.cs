@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
@@ -23,13 +24,27 @@ public sealed partial class WidgetWindow : Window
 	public static readonly (string Id, string NameAr, int Width, int Height, int DefaultSnap)[] Styles =
 	{
 		("classic", "البطاقة الكلاسيكية المطوّرة", 192, 126, 2),
-		("pill", "الكبسولة المصغّرة", 252, 46, 7),
-		("schedule", "جدول اليوم الكامل", 224, 256, 4),
-		("solar", "قوس الشمس", 252, 152, 0),
-		("clock", "الساعة والتاريخ الهجري", 236, 138, 1),
+		("pill", "الكبسولة المصغّرة", 264, 52, 7),
+		("schedule", "جدول اليوم الكامل", 228, 274, 4),
+		("solar", "قوس الشمس", 256, 156, 0),
+		("clock", "الساعة والتاريخ الهجري", 244, 144, 1),
 		("azkar", "ويدجت الأذكار والسبحة", 268, 166, 5),
-		("fasting", "ويدجت الصيام ورمضان", 244, 144, 3),
-		("edgebar", "الشريط العلوي النحيف", 470, 38, 1)
+		("fasting", "ويدجت الصيام ورمضان", 248, 146, 3),
+		("edgebar", "الشريط العلوي النحيف", 520, 38, 1),
+		("extras", "الأوقات الإضافية والقبلة", 264, 174, 6),
+		("timeline", "الخط الزمني لليوم", 520, 96, 6)
+	};
+
+	private static readonly string[] SnapLabels =
+	{
+		"أعلى اليسار",
+		"أعلى المنتصف",
+		"أعلى اليمين",
+		"منتصف اليسار",
+		"منتصف اليمين",
+		"أسفل اليسار",
+		"أسفل المنتصف",
+		"أسفل اليمين"
 	};
 
 	private struct CurPt
@@ -57,6 +72,7 @@ public sealed partial class WidgetWindow : Window
 	private bool _shutdown;
 	private bool _suppressed;
 	private DispatcherQueueTimer? _keep;
+	private DispatcherQueueTimer? _tasbihSaveTimer;
 	private bool _drag;
 	private CurPt _start;
 	private PointInt32 _winStart;
@@ -64,14 +80,29 @@ public sealed partial class WidgetWindow : Window
 	private Color? _lastColor;
 	private SolidColorBrush? _lastBrush;
 	private WidgetSnapshot? _lastSnap;
+	private string _appliedBackdrop = "";
+
+	// Cached brushes to eliminate per-second GC allocations
+	private readonly SolidColorBrush _transparentBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+	private readonly SolidColorBrush _dayBrush = new SolidColorBrush(Color.FromArgb(255, 255, 196, 0));
+	private readonly SolidColorBrush _nightBrush = new SolidColorBrush(Color.FromArgb(255, 130, 185, 255));
+	private Color _cachedAccent;
+	private SolidColorBrush? _hlBgBrush;
+	private SolidColorBrush? _hlBorderBrush;
+	private int _lastSchedActive = -99;
+	private int _lastTimelineActive = -99;
+	private bool? _lastIsDay;
 
 	// Dynamic controls for custom widget styles
 	private TextBlock? _pillText;
 	private TextBlock? _pillCount;
+	private ProgressBar? _pillBar;
 	private readonly TextBlock[] _schedNames = new TextBlock[6];
 	private readonly TextBlock[] _schedTimes = new TextBlock[6];
 	private readonly Border[] _schedRows = new Border[6];
 	private TextBlock? _schedCount;
+	private ProgressBar? _schedBar;
+	private TextBlock? _schedMeta;
 	private Canvas? _solarCanvas;
 	private Ellipse? _solarDot;
 	private TextBlock? _solarTitle;
@@ -90,14 +121,29 @@ public sealed partial class WidgetWindow : Window
 	private ProgressBar? _fastBar;
 	private TextBlock? _edgeText;
 
+	// New widget 9: Extra Times & Qibla Compass
+	private TextBlock? _exImsak;
+	private TextBlock? _exDuha;
+	private TextBlock? _exMid;
+	private TextBlock? _exThird;
+	private TextBlock? _exQiblaText;
+	private RotateTransform? _qiblaNeedleRot;
+
+	// New widget 10: Daily Timeline Strip
+	private readonly Border[] _tlCards = new Border[6];
+	private readonly TextBlock[] _tlNames = new TextBlock[6];
+	private readonly TextBlock[] _tlTimes = new TextBlock[6];
+	private TextBlock? _tlMeta;
+	private ProgressBar? _tlBar;
+
 	public string WidgetStyle => _style;
 	public Action? HiddenByUser;
 	public Action? OpenMainRequested;
 	public Action? StopAudioRequested;
 	public Action<string>? SwitchStyleRequested;
 	public Action? SettingsChanged;
+	public Action? TasbihChanged;
 
-	[DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
 	[DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint h);
 	[DllImport("user32.dll")] private static extern bool GetCursorPos(out CurPt p);
 	[DllImport("user32.dll")] private static extern bool IsIconic(nint h);
@@ -141,10 +187,7 @@ public sealed partial class WidgetWindow : Window
 		L.Register(base.Content);
 		BuildStyleContent();
 		ApplyLang();
-		ApplyTheme(_s.Theme);
 		base.Title = _style == "classic" ? "Fluent Prayer Times Widget" : "Fluent Prayer Times Widget - " + _style;
-		try { base.SystemBackdrop = new ActiveAcrylic(); }
-		catch { base.SystemBackdrop = new DesktopAcrylicBackdrop(); }
 
 		_hwnd = WindowNative.GetWindowHandle(this);
 		if (base.AppWindow.Presenter is OverlappedPresenter overlappedPresenter)
@@ -157,6 +200,8 @@ public sealed partial class WidgetWindow : Window
 		}
 		try { base.AppWindow.IsShownInSwitchers = false; } catch { }
 		WindowChrome.Apply(_hwnd);
+		ApplyTheme(_s.Theme);
+		ApplyBackdrop();
 		BtnPin.IsChecked = _s.EffectiveZOrder() == "topmost";
 		base.AppWindow.Closing += delegate(AppWindow a, AppWindowClosingEventArgs e)
 		{
@@ -194,6 +239,73 @@ public sealed partial class WidgetWindow : Window
 		}
 		flyout.Items.Add(styleSub);
 
+		MenuFlyoutSubItem snapSub = new MenuFlyoutSubItem { Text = L.T("موضع الويدجت على الشاشة") };
+		int curSnap = _s.WidgetPositions.TryGetValue(_style, out var curPlace) ? curPlace.Snap : (_style == "classic" ? _s.WidgetSnap : Array.Find(Styles, x => x.Id == _style).DefaultSnap);
+		for (int i = 0; i < SnapLabels.Length; i++)
+		{
+			int snapIdx = i;
+			ToggleMenuFlyoutItem sItem = new ToggleMenuFlyoutItem
+			{
+				Text = L.T(SnapLabels[i]),
+				IsChecked = !_s.WidgetFreePosition && curSnap == snapIdx
+			};
+			sItem.Click += delegate
+			{
+				_s.WidgetFreePosition = false;
+				if (_style == "classic") _s.WidgetSnap = snapIdx;
+				ulong did = CurrentDisplayId();
+				_s.WidgetPositions[_style] = new WidgetPlacement(snapIdx, -1.0, -1.0, did);
+				_s.Save();
+				ApplySnap(snapIdx, did);
+				SettingsChanged?.Invoke();
+			};
+			snapSub.Items.Add(sItem);
+		}
+		flyout.Items.Add(snapSub);
+
+		MenuFlyoutSubItem layerSub = new MenuFlyoutSubItem { Text = L.T("وضع ظهور الويدجت") };
+		(string id, string label)[] layers =
+		{
+			("topmost", "فوق كل النوافذ"),
+			("normal", "عادي"),
+			("desktop", "مثبّت على سطح المكتب (خلف النوافذ)")
+		};
+		string curLayer = _s.EffectiveZOrder();
+		foreach (var (lid, llabel) in layers)
+		{
+			string targetLayer = lid;
+			ToggleMenuFlyoutItem lItem = new ToggleMenuFlyoutItem
+			{
+				Text = L.T(llabel),
+				IsChecked = curLayer == targetLayer
+			};
+			lItem.Click += delegate
+			{
+				_s.WidgetZOrder = targetLayer;
+				_s.WidgetPinned = targetLayer == "topmost";
+				_s.Save();
+				ApplyAppearanceSettings();
+				SettingsChanged?.Invoke();
+			};
+			layerSub.Items.Add(lItem);
+		}
+		flyout.Items.Add(layerSub);
+
+		ToggleMenuFlyoutItem secItem = new ToggleMenuFlyoutItem
+		{
+			Text = L.T("عرض الثواني في العدّاد"),
+			IsChecked = _s.WidgetShowSeconds
+		};
+		secItem.Click += delegate
+		{
+			_s.WidgetShowSeconds = !_s.WidgetShowSeconds;
+			secItem.IsChecked = _s.WidgetShowSeconds;
+			_s.Save();
+			if (_lastSnap != null) Update(_lastSnap);
+			SettingsChanged?.Invoke();
+		};
+		flyout.Items.Add(secItem);
+
 		ToggleMenuFlyoutItem lockItem = new ToggleMenuFlyoutItem
 		{
 			Text = L.T("قفل مكان الويدجت"),
@@ -207,17 +319,6 @@ public sealed partial class WidgetWindow : Window
 			SettingsChanged?.Invoke();
 		};
 		flyout.Items.Add(lockItem);
-
-		MenuFlyoutItem desktopModeItem = new MenuFlyoutItem { Text = L.T("تثبيت على سطح المكتب (خلف النوافذ)") };
-		desktopModeItem.Click += delegate
-		{
-			_s.WidgetZOrder = _s.EffectiveZOrder() == "desktop" ? "topmost" : "desktop";
-			_s.WidgetPinned = _s.WidgetZOrder == "topmost";
-			_s.Save();
-			ApplyAppearanceSettings();
-			SettingsChanged?.Invoke();
-		};
-		flyout.Items.Add(desktopModeItem);
 
 		flyout.Items.Add(new MenuFlyoutSeparator());
 
@@ -248,29 +349,35 @@ public sealed partial class WidgetWindow : Window
 
 		bool compactChrome = _style is "pill" or "edgebar";
 		ChromeRow.Visibility = compactChrome ? Visibility.Collapsed : Visibility.Visible;
-		Surface.Padding = compactChrome ? new Thickness(12.0, 6.0, 12.0, 6.0) : new Thickness(10.0);
+		Surface.Padding = compactChrome ? new Thickness(12.0, 5.0, 12.0, 5.0) : new Thickness(10.0);
 
 		switch (_style)
 		{
 			case "pill":
 			{
+				StackPanel root = new StackPanel { Spacing = 3.0, VerticalAlignment = VerticalAlignment.Center };
 				Grid g = new Grid { ColumnSpacing = 10.0, VerticalAlignment = VerticalAlignment.Center };
 				g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 				g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 				_pillText = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-				_pillCount = HijriUtil.Themed(new TextBlock { FontSize = 16.0, FontWeight = FontWeights.Bold, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }, "AccentTextFillColorPrimaryBrush");
+				_pillCount = HijriUtil.Themed(new TextBlock { FontSize = 15.5, FontWeight = FontWeights.Bold, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }, "AccentTextFillColorPrimaryBrush");
 				Grid.SetColumn(_pillText, 0);
 				Grid.SetColumn(_pillCount, 1);
 				g.Children.Add(_pillText);
 				g.Children.Add(_pillCount);
-				CustomContent.Children.Add(g);
+				_pillBar = new ProgressBar { Minimum = 0.0, Maximum = 100.0, Value = 0.0, Height = 3.0 };
+				root.Children.Add(g);
+				root.Children.Add(_pillBar);
+				CustomContent.Children.Add(root);
 				break;
 			}
 			case "schedule":
 			{
 				StackPanel root = new StackPanel { Spacing = 3.0 };
-				_schedCount = HijriUtil.Themed(new TextBlock { FontSize = 18.0, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 4) }, "AccentTextFillColorPrimaryBrush");
+				_schedCount = HijriUtil.Themed(new TextBlock { FontSize = 17.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 2) }, "AccentTextFillColorPrimaryBrush");
+				_schedBar = new ProgressBar { Minimum = 0.0, Maximum = 100.0, Value = 0.0, Height = 3.0, Margin = new Thickness(4, 0, 4, 3) };
 				root.Children.Add(_schedCount);
+				root.Children.Add(_schedBar);
 				for (int i = 0; i < 6; i++)
 				{
 					Grid row = new Grid();
@@ -288,32 +395,34 @@ public sealed partial class WidgetWindow : Window
 						Padding = new Thickness(8.0, 3.0, 8.0, 3.0),
 						CornerRadius = new CornerRadius(5.0),
 						BorderThickness = new Thickness(1.0),
-						BorderBrush = new SolidColorBrush(Microsoft.UI.Colors.Transparent)
+						BorderBrush = _transparentBrush
 					};
 					root.Children.Add(_schedRows[i]);
 				}
+				_schedMeta = HijriUtil.Sec(new TextBlock { FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0), Visibility = Visibility.Collapsed });
+				root.Children.Add(_schedMeta);
 				CustomContent.Children.Add(root);
 				break;
 			}
 			case "solar":
 			{
 				StackPanel root = new StackPanel { Spacing = 4.0 };
-				_solarCanvas = new Canvas { Width = 220.0, Height = 58.0, HorizontalAlignment = HorizontalAlignment.Center };
-				Line horizon = new Line { X1 = 8, Y1 = 48, X2 = 212, Y2 = 48, Stroke = new SolidColorBrush(Color.FromArgb(70, 150, 150, 150)), StrokeThickness = 1.0 };
-				Polyline arc = new Polyline { Stroke = new SolidColorBrush(Color.FromArgb(140, 240, 180, 40)), StrokeThickness = 2.0 };
+				_solarCanvas = new Canvas { Width = 224.0, Height = 60.0, HorizontalAlignment = HorizontalAlignment.Center };
+				Line horizon = new Line { X1 = 8, Y1 = 50, X2 = 216, Y2 = 50, Stroke = new SolidColorBrush(Color.FromArgb(70, 150, 150, 150)), StrokeThickness = 1.0 };
+				Polyline arc = new Polyline { Stroke = new SolidColorBrush(Color.FromArgb(145, 240, 180, 40)), StrokeThickness = 2.0 };
 				for (int step = 0; step <= 24; step++)
 				{
 					double t = step / 24.0;
-					double x = 12.0 + t * 196.0;
-					double y = 48.0 - Math.Sin(t * Math.PI) * 38.0;
+					double x = 12.0 + t * 200.0;
+					double y = 50.0 - Math.Sin(t * Math.PI) * 40.0;
 					arc.Points.Add(new Point(x, y));
 				}
-				_solarDot = new Ellipse { Width = 12.0, Height = 12.0, Fill = new SolidColorBrush(Color.FromArgb(255, 255, 196, 0)) };
+				_solarDot = new Ellipse { Width = 12.0, Height = 12.0, Fill = _dayBrush };
 				_solarCanvas.Children.Add(horizon);
 				_solarCanvas.Children.Add(arc);
 				_solarCanvas.Children.Add(_solarDot);
 				_solarTitle = new TextBlock { FontSize = 14.0, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-				_solarSub = HijriUtil.Sec(new TextBlock { FontSize = 12.0, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight });
+				_solarSub = HijriUtil.Sec(new TextBlock { FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight });
 				root.Children.Add(_solarCanvas);
 				root.Children.Add(_solarTitle);
 				root.Children.Add(_solarSub);
@@ -347,8 +456,9 @@ public sealed partial class WidgetWindow : Window
 				{
 					_s.TasbihCount++;
 					if (_s.TasbihTarget > 0 && _s.TasbihCount > _s.TasbihTarget) _s.TasbihCount = 1;
-					_s.Save();
+					ScheduleTasbihSave();
 					RefreshAzkarWidget();
+					TasbihChanged?.Invoke();
 				};
 				Button btnNext = new Button { Content = new FontIcon { Glyph = "\ue72c", FontSize = 11.0 }, Padding = new Thickness(7, 4, 7, 4) };
 				btnNext.Click += delegate
@@ -396,7 +506,124 @@ public sealed partial class WidgetWindow : Window
 				CustomContent.Children.Add(_edgeText);
 				break;
 			}
+			case "extras":
+			{
+				StackPanel root = new StackPanel { Spacing = 6.0 };
+				Grid g = new Grid { RowSpacing = 4.0, ColumnSpacing = 8.0 };
+				g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+				g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+				g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+				g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+				Border MakeCell(string labelAr, out TextBlock valTb)
+				{
+					StackPanel sp = new StackPanel { Spacing = 1.0 };
+					sp.Children.Add(HijriUtil.Sec(new TextBlock { Text = L.T(labelAr), FontSize = 10.5 }));
+					valTb = new TextBlock { Text = "--:--", FontSize = 13.5, FontWeight = FontWeights.SemiBold, FlowDirection = FlowDirection.LeftToRight };
+					sp.Children.Add(valTb);
+					return new Border
+					{
+						Child = sp,
+						Padding = new Thickness(7, 4, 7, 4),
+						CornerRadius = new CornerRadius(5),
+						Background = new SolidColorBrush(Color.FromArgb(24, 128, 128, 128))
+					};
+				}
+
+				Border c1 = MakeCell("الإمساك", out _exImsak);
+				Border c2 = MakeCell("الضحى", out _exDuha);
+				Border c3 = MakeCell("منتصف الليل", out _exMid);
+				Border c4 = MakeCell("الثلث الأخير", out _exThird);
+				Grid.SetRow(c1, 0); Grid.SetColumn(c1, 0);
+				Grid.SetRow(c2, 0); Grid.SetColumn(c2, 1);
+				Grid.SetRow(c3, 1); Grid.SetColumn(c3, 0);
+				Grid.SetRow(c4, 1); Grid.SetColumn(c4, 1);
+				g.Children.Add(c1); g.Children.Add(c2); g.Children.Add(c3); g.Children.Add(c4);
+
+				Grid qRow = new Grid { ColumnSpacing = 8.0, Margin = new Thickness(0, 2, 0, 0) };
+				qRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+				qRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+
+				Canvas compass = new Canvas { Width = 32.0, Height = 32.0 };
+				Ellipse ring = new Ellipse
+				{
+					Width = 30.0,
+					Height = 30.0,
+					Stroke = new SolidColorBrush(Color.FromArgb(110, 160, 160, 160)),
+					StrokeThickness = 1.5
+				};
+				Canvas.SetLeft(ring, 1.0);
+				Canvas.SetTop(ring, 1.0);
+				Polygon needle = new Polygon
+				{
+					Points = new PointCollection { new Point(16, 4), new Point(20, 18), new Point(16, 15), new Point(12, 18) },
+					Fill = new SolidColorBrush(Color.FromArgb(255, 0, 196, 204))
+				};
+				_qiblaNeedleRot = new RotateTransform { CenterX = 16.0, CenterY = 16.0, Angle = 0.0 };
+				needle.RenderTransform = _qiblaNeedleRot;
+				compass.Children.Add(ring);
+				compass.Children.Add(needle);
+
+				_exQiblaText = new TextBlock { FontSize = 11.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+				Grid.SetColumn(compass, 0);
+				Grid.SetColumn(_exQiblaText, 1);
+				qRow.Children.Add(compass);
+				qRow.Children.Add(_exQiblaText);
+
+				root.Children.Add(g);
+				root.Children.Add(qRow);
+				CustomContent.Children.Add(root);
+				break;
+			}
+			case "timeline":
+			{
+				StackPanel root = new StackPanel { Spacing = 4.0 };
+				Grid strip = new Grid { ColumnSpacing = 4.0 };
+				for (int i = 0; i < 6; i++)
+				{
+					strip.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
+					StackPanel cell = new StackPanel { Spacing = 1.0, HorizontalAlignment = HorizontalAlignment.Center };
+					_tlNames[i] = new TextBlock { Text = Times.Names[i], FontSize = 11.0, HorizontalAlignment = HorizontalAlignment.Center };
+					_tlTimes[i] = new TextBlock { Text = "--:--", FontSize = 11.5, FontWeight = FontWeights.SemiBold, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Center };
+					cell.Children.Add(_tlNames[i]);
+					cell.Children.Add(_tlTimes[i]);
+					_tlCards[i] = new Border
+					{
+						Child = cell,
+						Padding = new Thickness(4, 4, 4, 4),
+						CornerRadius = new CornerRadius(5),
+						BorderThickness = new Thickness(1),
+						BorderBrush = _transparentBrush
+					};
+					Grid.SetColumn(_tlCards[i], i);
+					strip.Children.Add(_tlCards[i]);
+				}
+				_tlBar = new ProgressBar { Minimum = 0.0, Maximum = 100.0, Value = 0.0, Height = 3.0 };
+				_tlMeta = HijriUtil.Sec(new TextBlock { FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+				root.Children.Add(strip);
+				root.Children.Add(_tlBar);
+				root.Children.Add(_tlMeta);
+				CustomContent.Children.Add(root);
+				break;
+			}
 		}
+	}
+
+	private void ScheduleTasbihSave()
+	{
+		if (_tasbihSaveTimer == null)
+		{
+			_tasbihSaveTimer = base.DispatcherQueue.CreateTimer();
+			_tasbihSaveTimer.Interval = TimeSpan.FromMilliseconds(500);
+			_tasbihSaveTimer.IsRepeating = false;
+			_tasbihSaveTimer.Tick += delegate { _s.Save(); };
+		}
+		_tasbihSaveTimer.Start();
+	}
+
+	public void RefreshTasbihExternal()
+	{
+		RefreshAzkarWidget();
 	}
 
 	private void RefreshAzkarWidget()
@@ -422,6 +649,11 @@ public sealed partial class WidgetWindow : Window
 		ElementTheme requestedTheme = Surface.RequestedTheme;
 		Surface.RequestedTheme = (requestedTheme == ElementTheme.Dark) ? ElementTheme.Light : ElementTheme.Dark;
 		Surface.RequestedTheme = requestedTheme;
+		_cachedAccent = default;
+		_lastSchedActive = -99;
+		_lastTimelineActive = -99;
+		ApplyBorderAndSolidSurface();
+		if (_lastSnap != null) Update(_lastSnap);
 	}
 
 	public void ApplyTheme(string theme)
@@ -432,15 +664,80 @@ public sealed partial class WidgetWindow : Window
 			"dark" => ElementTheme.Dark,
 			_ => ElementTheme.Default
 		};
+		bool isDark = theme == "dark" || (theme != "light" && !WindowsNative.SystemUsesLightAppTheme);
+		WindowChrome.SetDarkMode(_hwnd, isDark);
+		ApplyBorderAndSolidSurface();
+	}
+
+	private void ApplyBackdrop()
+	{
+		string mode = _s.WidgetBackdrop ?? "acrylic";
+		if (_appliedBackdrop == mode)
+		{
+			ApplyBorderAndSolidSurface();
+			return;
+		}
+		_appliedBackdrop = mode;
+		try
+		{
+			base.SystemBackdrop = mode switch
+			{
+				"micaalt" => new MicaBackdrop { Kind = MicaKind.BaseAlt },
+				"solid" => null,
+				_ => new ActiveAcrylic()
+			};
+		}
+		catch
+		{
+			try { base.SystemBackdrop = new DesktopAcrylicBackdrop(); } catch { }
+		}
+		ApplyBorderAndSolidSurface();
+	}
+
+	private void ApplyBorderAndSolidSurface()
+	{
+		if (_s.WidgetBackdrop == "solid")
+		{
+			bool isLight = Surface.RequestedTheme == ElementTheme.Light ||
+				(Surface.RequestedTheme == ElementTheme.Default && WindowsNative.SystemUsesLightAppTheme);
+			Surface.Background = new SolidColorBrush(isLight
+				? Color.FromArgb(245, 248, 249, 250)
+				: Color.FromArgb(245, 28, 30, 34));
+		}
+		else
+		{
+			Surface.Background = _transparentBrush;
+		}
+
+		if (_s.WidgetAccentBorder)
+		{
+			Color c = AccentColor();
+			Surface.BorderThickness = new Thickness(1.5);
+			Surface.CornerRadius = new CornerRadius(8);
+			Surface.BorderBrush = new SolidColorBrush(Color.FromArgb(190, c.R, c.G, c.B));
+		}
+		else
+		{
+			Surface.BorderThickness = new Thickness(0);
+			Surface.BorderBrush = _transparentBrush;
+		}
 	}
 
 	public void ApplyAppearanceSettings()
 	{
 		ApplyTheme(_s.Theme);
+		ApplyBackdrop();
 		ApplyWindowFlags();
 		ApplySizeAndPosition();
 		ApplyOpacityAndChrome();
 		BtnPin.IsChecked = _s.EffectiveZOrder() == "topmost";
+		Surface.ContextFlyout = BuildContextMenu();
+		if (_lastSnap != null) Update(_lastSnap);
+	}
+
+	public void RepositionForDisplayChange()
+	{
+		ApplySizeAndPosition();
 	}
 
 	private void ApplyOpacityAndChrome()
@@ -471,6 +768,43 @@ public sealed partial class WidgetWindow : Window
 		SetWindowPos(_hwnd, insertAfter, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 	}
 
+	private ulong CurrentDisplayId()
+	{
+		try
+		{
+			PointInt32 pos = base.AppWindow.Position;
+			SizeInt32 sz = base.AppWindow.Size;
+			return DisplayArea.GetFromRect(new RectInt32(pos.X, pos.Y, sz.Width, sz.Height), DisplayAreaFallback.Nearest).DisplayId.Value;
+		}
+		catch
+		{
+			return 0;
+		}
+	}
+
+	private RectInt32 ResolveWorkArea(ulong displayId)
+	{
+		if (displayId != 0)
+		{
+			try
+			{
+				var area = DisplayArea.GetFromDisplayId(new DisplayId(displayId));
+				if (area != null) return area.WorkArea;
+			}
+			catch { }
+		}
+		try
+		{
+			PointInt32 position = base.AppWindow.Position;
+			SizeInt32 size = base.AppWindow.Size;
+			return DisplayArea.GetFromRect(new RectInt32(position.X, position.Y, size.Width, size.Height), DisplayAreaFallback.Primary).WorkArea;
+		}
+		catch
+		{
+			return DisplayArea.Primary.WorkArea;
+		}
+	}
+
 	private void ApplySizeAndPosition()
 	{
 		double dpi = Math.Max(1.0, (double)GetDpiForWindow(_hwnd) / 96.0);
@@ -478,6 +812,8 @@ public sealed partial class WidgetWindow : Window
 		var spec = Array.Find(Styles, x => x.Id == _style);
 		int baseW = spec.Width > 0 ? spec.Width : 192;
 		int baseH = spec.Height > 0 ? spec.Height : 126;
+		if (_style == "classic" && _s.WidgetShowMeta) baseH += 16;
+		if (_style == "schedule" && _s.WidgetShowMeta) baseH += 16;
 		int width = (int)(baseW * scale * dpi);
 		int height = (int)(baseH * scale * dpi);
 		base.AppWindow.Resize(new SizeInt32(width, height));
@@ -486,27 +822,26 @@ public sealed partial class WidgetWindow : Window
 		{
 			if (_s.WidgetFreePosition && place.RelX >= 0.0 && place.RelY >= 0.0)
 			{
-				ApplyRelativePosition(place.RelX, place.RelY);
+				ApplyRelativePosition(place.RelX, place.RelY, place.DisplayId);
 			}
 			else
 			{
-				ApplySnap(Math.Clamp(place.Snap, 0, 7));
+				ApplySnap(Math.Clamp(place.Snap, 0, 7), place.DisplayId);
 			}
 		}
 		else
 		{
 			int defSnap = _style == "classic" ? Math.Clamp(_s.WidgetSnap, 0, 7) : spec.DefaultSnap;
-			ApplySnap(defSnap);
+			ApplySnap(defSnap, 0);
 		}
 	}
 
-	private void ApplyRelativePosition(double rx, double ry)
+	private void ApplyRelativePosition(double rx, double ry, ulong displayId = 0)
 	{
 		try
 		{
-			PointInt32 position = base.AppWindow.Position;
 			SizeInt32 size = base.AppWindow.Size;
-			RectInt32 workArea = DisplayArea.GetFromRect(new RectInt32(position.X, position.Y, size.Width, size.Height), DisplayAreaFallback.Nearest).WorkArea;
+			RectInt32 workArea = ResolveWorkArea(displayId);
 			int x = workArea.X + (int)(Math.Clamp(rx, 0.0, 1.0) * Math.Max(0, workArea.Width - size.Width));
 			int y = workArea.Y + (int)(Math.Clamp(ry, 0.0, 1.0) * Math.Max(0, workArea.Height - size.Height));
 			base.AppWindow.Move(new PointInt32(x, y));
@@ -519,7 +854,7 @@ public sealed partial class WidgetWindow : Window
 		if (!_wantVisible) return;
 		try
 		{
-			bool fullscreen = SHQueryUserNotificationState(out int state) == 0 && (state == 2 || state == 3 || state == 4);
+			bool fullscreen = _s.WidgetHideFullscreen && WindowsNative.IsFullscreenOrPresentation();
 			if (fullscreen)
 			{
 				if (!_suppressed) base.AppWindow.Hide();
@@ -545,13 +880,12 @@ public sealed partial class WidgetWindow : Window
 		catch { }
 	}
 
-	private void ApplySnap(int idx)
+	private void ApplySnap(int idx, ulong displayId = 0)
 	{
 		try
 		{
-			PointInt32 position = base.AppWindow.Position;
 			SizeInt32 size = base.AppWindow.Size;
-			RectInt32 workArea = DisplayArea.GetFromRect(new RectInt32(position.X, position.Y, size.Width, size.Height), DisplayAreaFallback.Nearest).WorkArea;
+			RectInt32 workArea = ResolveWorkArea(displayId);
 			double num = Math.Max(1.0, (double)GetDpiForWindow(_hwnd) / 96.0);
 			int margin = (int)(12.0 * num);
 			var (fx, fy) = Anchors[idx];
@@ -566,13 +900,15 @@ public sealed partial class WidgetWindow : Window
 	{
 		PointInt32 position = base.AppWindow.Position;
 		SizeInt32 size = base.AppWindow.Size;
-		RectInt32 workArea = DisplayArea.GetFromRect(new RectInt32(position.X, position.Y, size.Width, size.Height), DisplayAreaFallback.Nearest).WorkArea;
+		DisplayArea area = DisplayArea.GetFromRect(new RectInt32(position.X, position.Y, size.Width, size.Height), DisplayAreaFallback.Nearest);
+		RectInt32 workArea = area.WorkArea;
+		ulong did = area.DisplayId.Value;
 
 		if (_s.WidgetFreePosition)
 		{
 			double rx = workArea.Width > size.Width ? Math.Clamp((double)(position.X - workArea.X) / (workArea.Width - size.Width), 0.0, 1.0) : 0.0;
 			double ry = workArea.Height > size.Height ? Math.Clamp((double)(position.Y - workArea.Y) / (workArea.Height - size.Height), 0.0, 1.0) : 0.0;
-			_s.WidgetPositions[_style] = new WidgetPlacement(_s.WidgetSnap, rx, ry, 0);
+			_s.WidgetPositions[_style] = new WidgetPlacement(_s.WidgetSnap, rx, ry, did);
 			_s.Save();
 			return;
 		}
@@ -591,9 +927,9 @@ public sealed partial class WidgetWindow : Window
 			}
 		}
 		if (_style == "classic") _s.WidgetSnap = best;
-		_s.WidgetPositions[_style] = new WidgetPlacement(best, -1.0, -1.0, 0);
+		_s.WidgetPositions[_style] = new WidgetPlacement(best, -1.0, -1.0, did);
 		_s.Save();
-		ApplySnap(best);
+		ApplySnap(best, did);
 	}
 
 	public void ApplyLang()
@@ -611,6 +947,11 @@ public sealed partial class WidgetWindow : Window
 		for (int i = 0; i < 6; i++)
 		{
 			if (_schedNames[i] != null) _schedNames[i].Text = Times.Names[i];
+			if (_tlNames[i] != null) _tlNames[i].Text = Times.Names[i];
+		}
+		if (_style == "extras")
+		{
+			BuildStyleContent();
 		}
 		L.Refresh();
 		if (_lastSnap != null) Update(_lastSnap);
@@ -618,7 +959,7 @@ public sealed partial class WidgetWindow : Window
 
 	private Brush ResolveCountBrush(Color? color)
 	{
-		if ((object)_countBrush == null) _countBrush = TxtCount.Foreground;
+		_countBrush ??= TxtCount.Foreground;
 		if (!color.HasValue) return _countBrush;
 		if (_lastColor != color.Value || _lastBrush == null)
 		{
@@ -628,69 +969,136 @@ public sealed partial class WidgetWindow : Window
 		return _lastBrush;
 	}
 
+	private void EnsureHighlightBrushes()
+	{
+		Color accent = AccentColor();
+		if (_hlBgBrush == null || _hlBorderBrush == null || _cachedAccent != accent)
+		{
+			_cachedAccent = accent;
+			_hlBgBrush = new SolidColorBrush(Color.FromArgb(45, accent.R, accent.G, accent.B));
+			_hlBorderBrush = new SolidColorBrush(accent);
+			_lastSchedActive = -99;
+			_lastTimelineActive = -99;
+		}
+	}
+
+	private string DisplayCount(WidgetSnapshot snap)
+	{
+		if (_s.WidgetShowSeconds && !snap.IsMessage && !string.IsNullOrEmpty(snap.CountWithSeconds))
+			return snap.CountWithSeconds;
+		return snap.Count;
+	}
+
 	public void SetInfo(string name, string time, string count, string header, Color? color, bool message, string unit = "")
 	{
-		TxtName.Text = name;
-		TxtTime.Text = time;
-		TxtCount.Text = count;
-		TxtHeader.Text = header;
+		if (TxtName.Text != name) TxtName.Text = name;
+		if (TxtTime.Text != time) TxtTime.Text = time;
+		if (TxtCount.Text != count) TxtCount.Text = count;
+		if (TxtHeader.Text != header) TxtHeader.Text = header;
 		TxtCount.Foreground = ResolveCountBrush(color);
-		TxtCount.FontSize = message ? 15 : 32;
-		TxtUnit.Text = unit;
-		TxtUnit.Visibility = string.IsNullOrEmpty(unit) ? Visibility.Collapsed : Visibility.Visible;
+		double fontSize = message ? 15.0 : (count.Length >= 8 ? 24.0 : 32.0);
+		if (Math.Abs(TxtCount.FontSize - fontSize) > 0.1) TxtCount.FontSize = fontSize;
+		if (TxtUnit.Text != unit) TxtUnit.Text = unit;
+		Visibility unitVis = string.IsNullOrEmpty(unit) ? Visibility.Collapsed : Visibility.Visible;
+		if (TxtUnit.Visibility != unitVis) TxtUnit.Visibility = unitVis;
 	}
 
 	internal void Update(WidgetSnapshot snap)
 	{
 		_lastSnap = snap;
-		TxtHeader.Text = _style switch
+		string header = _style switch
 		{
 			"schedule" => L.T("مواقيت اليوم"),
 			"solar" => L.T("قوس الشمس"),
 			"clock" => snap.CityDisplay,
 			"azkar" => L.T("منبه الأذكار"),
 			"fasting" => L.T("الصيام"),
+			"extras" => L.T("الأوقات الإضافية والقبلة"),
+			"timeline" => $"{snap.CityDisplay}  •  {snap.Name} ({DisplayCount(snap)})",
 			_ => snap.Header
 		};
+		if (TxtHeader.Text != header) TxtHeader.Text = header;
+
+		string countStr = DisplayCount(snap);
+		double pct = Math.Clamp(snap.PrayerProgress * 100.0, 0.0, 100.0);
 
 		switch (_style)
 		{
 			case "classic":
-				SetInfo(snap.Name, snap.Time, snap.Count, snap.Header, snap.Color, snap.IsMessage, snap.Unit);
-				ClassicProgress.Value = Math.Clamp(snap.PrayerProgress * 100.0, 0.0, 100.0);
+				SetInfo(snap.Name, snap.Time, countStr, snap.Header, snap.Color, snap.IsMessage, snap.Unit);
+				ClassicProgress.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+				ClassicProgress.Value = pct;
+				if (_s.WidgetShowMeta)
+				{
+					string meta = string.IsNullOrEmpty(snap.HijriDate) ? snap.CityDisplay : $"{snap.CityDisplay} • {snap.HijriDate}";
+					if (TxtMeta.Text != meta) TxtMeta.Text = meta;
+					TxtMeta.Visibility = Visibility.Visible;
+				}
+				else
+				{
+					TxtMeta.Visibility = Visibility.Collapsed;
+				}
 				BtnStopWidgetAudio.Visibility = snap.AudioPlaying ? Visibility.Visible : Visibility.Collapsed;
 				break;
 
 			case "pill":
 				if (_pillText != null && _pillCount != null)
 				{
-					_pillText.Text = string.IsNullOrEmpty(snap.Time) ? snap.Name : $"{snap.Name} • {snap.Time}";
-					_pillCount.Text = snap.Count;
+					string pt = string.IsNullOrEmpty(snap.Time) ? snap.Name : $"{snap.Name} • {snap.Time}";
+					if (_pillText.Text != pt) _pillText.Text = pt;
+					if (_pillCount.Text != countStr) _pillCount.Text = countStr;
 					_pillCount.Foreground = ResolveCountBrush(snap.Color);
+				}
+				if (_pillBar != null)
+				{
+					_pillBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_pillBar.Value = pct;
 				}
 				break;
 
 			case "schedule":
 				if (_schedCount != null)
 				{
-					_schedCount.Text = $"{snap.Name}  {snap.Count}";
+					string sc = $"{snap.Name}  {countStr}";
+					if (_schedCount.Text != sc) _schedCount.Text = sc;
 					_schedCount.Foreground = ResolveCountBrush(snap.Color);
+				}
+				if (_schedBar != null)
+				{
+					_schedBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_schedBar.Value = pct;
 				}
 				if (snap.TodayTimes != null)
 				{
-					Color accent = AccentColor();
-					SolidColorBrush hlBg = new SolidColorBrush(Color.FromArgb(45, accent.R, accent.G, accent.B));
-					SolidColorBrush hlBorder = new SolidColorBrush(accent);
-					SolidColorBrush transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+					EnsureHighlightBrushes();
+					bool highlightChanged = _lastSchedActive != snap.ActiveIndex;
 					for (int i = 0; i < 6; i++)
 					{
 						if (_schedTimes[i] == null || _schedRows[i] == null) continue;
-						_schedTimes[i].Text = Times.FormatTime(snap.TodayTimes[Times.Keys[i]], snap.Use24Hour);
-						bool active = i == snap.ActiveIndex;
-						_schedRows[i].Background = active ? hlBg : transparent;
-						_schedRows[i].BorderBrush = active ? hlBorder : transparent;
-						_schedNames[i].FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-						_schedTimes[i].FontWeight = _schedNames[i].FontWeight;
+						string formatted = Times.FormatTime(snap.TodayTimes[Times.Keys[i]], snap.Use24Hour);
+						if (_schedTimes[i].Text != formatted) _schedTimes[i].Text = formatted;
+						if (highlightChanged)
+						{
+							bool active = i == snap.ActiveIndex;
+							_schedRows[i].Background = active ? _hlBgBrush : _transparentBrush;
+							_schedRows[i].BorderBrush = active ? _hlBorderBrush : _transparentBrush;
+							_schedNames[i].FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+							_schedTimes[i].FontWeight = _schedNames[i].FontWeight;
+						}
+					}
+					_lastSchedActive = snap.ActiveIndex;
+				}
+				if (_schedMeta != null)
+				{
+					if (_s.WidgetShowMeta)
+					{
+						string meta = string.IsNullOrEmpty(snap.HijriDate) ? snap.CityDisplay : $"{snap.CityDisplay} • {snap.HijriDate}";
+						if (_schedMeta.Text != meta) _schedMeta.Text = meta;
+						_schedMeta.Visibility = Visibility.Visible;
+					}
+					else
+					{
+						_schedMeta.Visibility = Visibility.Collapsed;
 					}
 				}
 				break;
@@ -699,33 +1107,37 @@ public sealed partial class WidgetWindow : Window
 				if (_solarDot != null && _solarTitle != null && _solarSub != null)
 				{
 					double t = Math.Clamp(snap.SolarProgress, 0.0, 1.0);
-					double x = 12.0 + t * 196.0 - 6.0;
-					double y = 48.0 - Math.Sin(t * Math.PI) * 38.0 - 6.0;
+					double x = 12.0 + t * 200.0 - 6.0;
+					double y = 50.0 - Math.Sin(t * Math.PI) * 40.0 - 6.0;
 					Canvas.SetLeft(_solarDot, x);
 					Canvas.SetTop(_solarDot, y);
-					_solarDot.Fill = new SolidColorBrush(snap.IsDay ? Color.FromArgb(255, 255, 196, 0) : Color.FromArgb(255, 130, 185, 255));
-					_solarTitle.Text = $"{snap.Name} • {snap.Count}";
-					_solarSub.Text = snap.TodayTimes != null
+					if (_lastIsDay != snap.IsDay)
+					{
+						_lastIsDay = snap.IsDay;
+						_solarDot.Fill = snap.IsDay ? _dayBrush : _nightBrush;
+					}
+					string st = $"{snap.Name} • {countStr}";
+					if (_solarTitle.Text != st) _solarTitle.Text = st;
+					string sub = snap.TodayTimes != null
 						? $"{L.T("الشروق")} {Times.FormatTime(snap.TodayTimes["Sunrise"], snap.Use24Hour)}  •  {L.T("المغرب")} {Times.FormatTime(snap.TodayTimes["Maghrib"], snap.Use24Hour)}"
 						: snap.Time;
+					if (_solarSub.Text != sub) _solarSub.Text = sub;
 				}
 				break;
 
 			case "clock":
 				if (_clockTime != null && _clockHijri != null && _clockOccasion != null)
 				{
-					_clockTime.Text = snap.CityNow.ToString(snap.Use24Hour ? "HH:mm:ss" : "h:mm:ss tt", System.Globalization.CultureInfo.InvariantCulture);
-					_clockHijri.Text = string.IsNullOrEmpty(snap.HijriDate) ? snap.GregDate : snap.HijriDate;
-					if (snap.NextOccasion != null)
-					{
-						_clockOccasion.Text = snap.NextOccasion.DaysUntil == 0
+					string ct = snap.CityNow.ToString(snap.Use24Hour ? "HH:mm:ss" : "h:mm:ss tt", System.Globalization.CultureInfo.InvariantCulture);
+					if (_clockTime.Text != ct) _clockTime.Text = ct;
+					string ch = string.IsNullOrEmpty(snap.HijriDate) ? snap.GregDate : snap.HijriDate;
+					if (_clockHijri.Text != ch) _clockHijri.Text = ch;
+					string co = snap.NextOccasion != null
+						? (snap.NextOccasion.DaysUntil == 0
 							? L.T(snap.NextOccasion.NameKey)
-							: $"{L.T(snap.NextOccasion.NameKey)} ({snap.NextOccasion.DaysUntil} {L.T("يوم")})";
-					}
-					else
-					{
-						_clockOccasion.Text = snap.GregDate;
-					}
+							: $"{L.T(snap.NextOccasion.NameKey)} ({snap.NextOccasion.DaysUntil} {L.T("يوم")})")
+						: snap.GregDate;
+					if (_clockOccasion.Text != co) _clockOccasion.Text = co;
 				}
 				break;
 
@@ -744,10 +1156,13 @@ public sealed partial class WidgetWindow : Window
 					var f = snap.Fasting;
 					if (f != null)
 					{
-						_fastBadge.Text = L.T(f.LabelKey) + " • " + (f.IsFastingNow ? L.T("باقي على الإفطار") : L.T("باقي على الإمساك"));
-						_fastCount.Text = Times.Fmt(f.Remaining);
+						string fb = L.T(f.LabelKey) + " • " + (f.IsFastingNow ? L.T("باقي على الإفطار") : L.T("باقي على الإمساك"));
+						if (_fastBadge.Text != fb) _fastBadge.Text = fb;
+						string fc = Times.Fmt(f.Remaining);
+						if (_fastCount.Text != fc) _fastCount.Text = fc;
 						_fastBar.Value = Math.Clamp(f.Progress * 100.0, 0.0, 100.0);
-						_fastSub.Text = $"{L.T("الإمساك")} {Times.FormatTime(f.Imsak, snap.Use24Hour)}  •  {L.T("المغرب")} {Times.FormatTime(f.Iftar, snap.Use24Hour)}";
+						string fs = $"{L.T("الإمساك")} {Times.FormatTime(f.Imsak, snap.Use24Hour)}  •  {L.T("المغرب")} {Times.FormatTime(f.Iftar, snap.Use24Hour)}";
+						if (_fastSub.Text != fs) _fastSub.Text = fs;
 					}
 					else
 					{
@@ -761,8 +1176,61 @@ public sealed partial class WidgetWindow : Window
 			case "edgebar":
 				if (_edgeText != null)
 				{
-					string dhikrShort = _widgetDhikr.Text.Length > 42 ? _widgetDhikr.Text[..42] + "…" : _widgetDhikr.Text;
-					_edgeText.Text = $"{snap.HijriDate}  •  {snap.Name} ({snap.Count})  •  {dhikrShort}";
+					string dhikrShort = _widgetDhikr.Text.Length > 38 ? _widgetDhikr.Text[..38] + "…" : _widgetDhikr.Text;
+					string edge = $"{snap.HijriDate}  •  {snap.Name} {snap.Time} ({countStr})  •  {dhikrShort}";
+					if (_edgeText.Text != edge) _edgeText.Text = edge;
+				}
+				break;
+
+			case "extras":
+				if (_exImsak != null && _exDuha != null && _exMid != null && _exThird != null && _exQiblaText != null)
+				{
+					if (snap.Extras != null)
+					{
+						string im = Times.FormatTime(snap.Extras.Imsak, snap.Use24Hour);
+						string du = Times.FormatTime(snap.Extras.Duha, snap.Use24Hour);
+						string mi = Times.FormatTime(snap.Extras.Midnight, snap.Use24Hour);
+						string th = Times.FormatTime(snap.Extras.LastThird, snap.Use24Hour);
+						if (_exImsak.Text != im) _exImsak.Text = im;
+						if (_exDuha.Text != du) _exDuha.Text = du;
+						if (_exMid.Text != mi) _exMid.Text = mi;
+						if (_exThird.Text != th) _exThird.Text = th;
+					}
+					if (_qiblaNeedleRot != null) _qiblaNeedleRot.Angle = snap.QiblaAngle;
+					string qt = $"{L.T("القبلة")}: {snap.QiblaAngle:F0}° ({snap.QiblaDirection})  •  {snap.DistanceKm:N0} {L.T("كم")}";
+					if (_exQiblaText.Text != qt) _exQiblaText.Text = qt;
+				}
+				break;
+
+			case "timeline":
+				if (snap.TodayTimes != null)
+				{
+					EnsureHighlightBrushes();
+					bool highlightChanged = _lastTimelineActive != snap.ActiveIndex;
+					for (int i = 0; i < 6; i++)
+					{
+						if (_tlTimes[i] == null || _tlCards[i] == null) continue;
+						string formatted = Times.FormatTime(snap.TodayTimes[Times.Keys[i]], snap.Use24Hour);
+						if (_tlTimes[i].Text != formatted) _tlTimes[i].Text = formatted;
+						if (highlightChanged)
+						{
+							bool active = i == snap.ActiveIndex;
+							_tlCards[i].Background = active ? _hlBgBrush : _transparentBrush;
+							_tlCards[i].BorderBrush = active ? _hlBorderBrush : _transparentBrush;
+							_tlNames[i].FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+						}
+					}
+					_lastTimelineActive = snap.ActiveIndex;
+				}
+				if (_tlBar != null)
+				{
+					_tlBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_tlBar.Value = pct;
+				}
+				if (_tlMeta != null)
+				{
+					string tm = string.IsNullOrEmpty(snap.HijriDate) ? snap.GregDate : $"{snap.HijriDate}  •  {snap.GregDate}";
+					if (_tlMeta.Text != tm) _tlMeta.Text = tm;
 				}
 				break;
 		}
@@ -791,6 +1259,7 @@ public sealed partial class WidgetWindow : Window
 		_wantVisible = false;
 		_shutdown = true;
 		_keep?.Stop();
+		_tasbihSaveTimer?.Stop();
 		Close();
 	}
 

@@ -163,6 +163,48 @@ public sealed partial class MainWindow : Window
 
 	private int _reloadGeneration;
 
+	private AzkarPage? _azkarPage;
+	private Dictionary<string, string>? _cachedTodayRaw;
+	private Dictionary<string, string>? _cachedTodayAdj;
+	private Dictionary<string, string>? _cachedTomorrowRaw;
+	private Dictionary<string, string>? _cachedTomorrowAdj;
+	private Dictionary<string, string>? _cachedYesterdayRaw;
+	private Dictionary<string, string>? _cachedYesterdayAdj;
+
+	private void InvalidateOffsetCache()
+	{
+		_cachedTodayRaw = null;
+		_cachedTodayAdj = null;
+		_cachedTomorrowRaw = null;
+		_cachedTomorrowAdj = null;
+		_cachedYesterdayRaw = null;
+		_cachedYesterdayAdj = null;
+	}
+
+	private Dictionary<string, string> GetAdjustedToday(Dictionary<string, string> raw)
+	{
+		if (ReferenceEquals(_cachedTodayRaw, raw) && _cachedTodayAdj != null) return _cachedTodayAdj;
+		_cachedTodayRaw = raw;
+		_cachedTodayAdj = Times.ApplyOffsets(raw, _s);
+		return _cachedTodayAdj;
+	}
+
+	private Dictionary<string, string> GetAdjustedTomorrow(Dictionary<string, string> raw)
+	{
+		if (ReferenceEquals(_cachedTomorrowRaw, raw) && _cachedTomorrowAdj != null) return _cachedTomorrowAdj;
+		_cachedTomorrowRaw = raw;
+		_cachedTomorrowAdj = Times.ApplyOffsets(raw, _s);
+		return _cachedTomorrowAdj;
+	}
+
+	private Dictionary<string, string> GetAdjustedYesterday(Dictionary<string, string> raw)
+	{
+		if (ReferenceEquals(_cachedYesterdayRaw, raw) && _cachedYesterdayAdj != null) return _cachedYesterdayAdj;
+		_cachedYesterdayRaw = raw;
+		_cachedYesterdayAdj = Times.ApplyOffsets(raw, _s);
+		return _cachedYesterdayAdj;
+	}
+
 	private bool _locateFailed;
 
 	private int _pt;
@@ -183,13 +225,15 @@ public sealed partial class MainWindow : Window
 
 	private static Color DefaultAccent => Color.FromArgb(byte.MaxValue, 0, 196, 204);
 
+	private Color ResolveEffectiveAccent() => _s.UseSystemAccent ? WindowsNative.SystemAccentColor : ParseHex(_s.Accent);
+
 	private void LoadCalculationUi()
 	{
 		bool loading = _loading;
 		_loading = true;
 		L.Clear(CalculationControls);
 		Label("ت\u064fختار الإعدادات تلقائي\u064bا حسب الموقع. يمكنك تعديل كل خيار أو إعادته إلى الوضع التلقائي.");
-		string text = ((_res?.Today == null) ? null : Methods.FirstOrDefault(((int Id, string Ar) m) => m.Id == _res.Today.Method).Ar);
+		string? text = ((_res?.Today == null) ? null : Methods.FirstOrDefault(((int Id, string Ar) m) => m.Id == _res.Today.Method).Ar);
 		if (_s.CalculationMethod == -1 && text != null)
 		{
 			Label(L.T("الطريقة المستخدمة: ") + L.T(text));
@@ -341,7 +385,7 @@ public sealed partial class MainWindow : Window
 		void Save()
 		{
 			_s.Save();
-			ReloadAsync();
+			_ = ReloadAsync();
 		}
 	}
 
@@ -393,7 +437,8 @@ public sealed partial class MainWindow : Window
 		_widgets.OpenMainRequested = delegate { Nav.SelectedItem = Nav.MenuItems[0]; ShowFlyout(nearCursor: false); };
 		_widgets.StopAudioRequested = delegate { Sounds.Stop(); BtnStopAudio.Visibility = Visibility.Collapsed; };
 		_widgets.SettingsChanged = delegate { BuildWidgetGallery(); };
-		ApplyAccentResources(ParseHex(_s.Accent));
+		_widgets.TasbihChanged = delegate { _azkarPage?.RefreshTasbih(); };
+		ApplyAccentResources(ResolveEffectiveAccent());
 		InitializeComponent();
         BtnStopAudio.Click += StopSound_Click;
 
@@ -491,9 +536,10 @@ public sealed partial class MainWindow : Window
 			FitPages();
 		};
 		BuildRows();
-		PanelCalendar.Children.Add(new CalendarPage(_s));
+		PanelCalendar.Children.Add(new CalendarPage(_s, _hwnd));
 		PanelConvert.Children.Add(new ConverterPage());
-		PanelAzkar.Children.Add(new AzkarPage(_s, OnAzkarChanged));
+		_azkarPage = new AzkarPage(_s, OnAzkarChanged, () => _widgets.RefreshTasbih());
+		PanelAzkar.Children.Add(_azkarPage);
 		_azkarNext = (_s.AzkarOn ? DateTime.Now.AddMinutes(Math.Max(1, _s.AzkarMinutes)) : DateTime.MaxValue);
 		LoadSettingsUi();
 		ApplyAppearance();
@@ -511,7 +557,48 @@ public sealed partial class MainWindow : Window
 		_tray.OnSystemThemeChanged = delegate
 		{
 			_tray.SetIcon(TrayIconPath());
+			ApplyWindowDarkMode();
 		};
+		_tray.OnSystemWake = delegate
+		{
+			DispatcherQueue.TryEnqueue(delegate
+			{
+				if (_quit) return;
+				_reload.Reset();
+				InvalidateOffsetCache();
+				OnAzkarChanged();
+				_ = ReloadAsync();
+				Tick();
+			});
+		};
+		_tray.OnSystemTimeChanged = delegate
+		{
+			DispatcherQueue.TryEnqueue(delegate
+			{
+				if (_quit) return;
+				_reload.Reset();
+				InvalidateOffsetCache();
+				_ = ReloadAsync();
+				Tick();
+			});
+		};
+		_tray.OnDisplayChanged = delegate
+		{
+			DispatcherQueue.TryEnqueue(delegate
+			{
+				if (!_quit) _widgets.RepositionAll();
+			});
+		};
+		_tray.OnGlobalHotkey = delegate
+		{
+			DispatcherQueue.TryEnqueue(ToggleFlyout);
+		};
+		_tray.SetGlobalHotkey(_s.GlobalHotkeyEnabled);
+
+		WindowsNative.EnsureColorWatcher();
+		WindowsNative.SystemColorsChanged += OnWindowsSystemColorsChanged;
+		Sounds.PlayingChanged += OnSoundsPlayingChanged;
+
 		_hover = new HoverWindow(delegate
 		{
 			if (!_tray.TryGetAnchor(out var x, out var y) || !GetCursorPos(out var p))
@@ -539,7 +626,7 @@ public sealed partial class MainWindow : Window
 			Tick();
 		};
 		_timer.Start();
-		ReloadAsync();
+		_ = ReloadAsync();
 		if (_s.LocationPending)
 		{
 			SyncCitySelection();
@@ -573,6 +660,39 @@ public sealed partial class MainWindow : Window
         if (_s.LocationPending && App.Preview == null)
             DispatcherQueue.TryEnqueue(() => { _ = AutoLocateFirstRun(); });
 		StartUpdateWatch();
+	}
+
+	private void OnWindowsSystemColorsChanged()
+	{
+		if (_quit) return;
+		DispatcherQueue.TryEnqueue(delegate
+		{
+			if (_quit) return;
+			_tray.SetIcon(TrayIconPath());
+			ApplyWindowDarkMode();
+			if (_s.UseSystemAccent)
+			{
+				SetAccent(WindowsNative.SystemAccentColor, save: false);
+			}
+		});
+	}
+
+	private void OnSoundsPlayingChanged(bool playing)
+	{
+		if (_quit) return;
+		DispatcherQueue.TryEnqueue(delegate
+		{
+			if (!_quit)
+			{
+				BtnStopAudio.Visibility = playing ? Visibility.Visible : Visibility.Collapsed;
+			}
+		});
+	}
+
+	private void ApplyWindowDarkMode()
+	{
+		bool isDark = _s.Theme == "dark" || (_s.Theme != "light" && !WindowsNative.SystemUsesLightAppTheme);
+		WindowChrome.SetDarkMode(_hwnd, isDark);
 	}
 
 	private bool OnContext(int x, int y)
@@ -612,7 +732,7 @@ public sealed partial class MainWindow : Window
 		case 5:
 			Nav.SelectedItem = Nav.FooterMenuItems[0];
 			ShowFlyout(nearCursor: false);
-			CheckForUpdatesAsync();
+			_ = CheckForUpdatesAsync();
 			break;
 		case CmdStopAudio:
 			Sounds.Stop();
@@ -678,6 +798,9 @@ public sealed partial class MainWindow : Window
     {
         if (_quit) return;
         _quit = true;
+        WindowsNative.SystemColorsChanged -= OnWindowsSystemColorsChanged;
+        Sounds.PlayingChanged -= OnSoundsPlayingChanged;
+        WindowsNative.UnregisterNotifications();
         _timer.Stop();
         _updFirst?.Stop();
         _updTimer?.Stop();
@@ -713,8 +836,8 @@ public sealed partial class MainWindow : Window
 	private void ToggleFlyout()
 	{
 		_hover.Hide();
-		OverlappedPresenter obj = base.AppWindow.Presenter as OverlappedPresenter;
-		bool flag = (object)obj != null && obj.State == OverlappedPresenterState.Minimized;
+		OverlappedPresenter? obj = base.AppWindow.Presenter as OverlappedPresenter;
+		bool flag = obj != null && obj.State == OverlappedPresenterState.Minimized;
 		if (base.AppWindow.IsVisible && !flag)
 		{
 			HideFlyout();
@@ -742,7 +865,7 @@ public sealed partial class MainWindow : Window
 	private Task AnimateFlyout(bool show)
 	{
 		_flyMotion?.Stop();
-		if (!new UISettings().AnimationsEnabled)
+		if (!WindowsNative.AnimationsEnabled)
 		{
 			RootGrid.Opacity = 1.0;
 			RootGrid.RenderTransform = new TranslateTransform();
@@ -872,6 +995,7 @@ public sealed partial class MainWindow : Window
 		backdrop = _s.Theme;
 		ElementTheme requestedTheme = ((backdrop == "light") ? ElementTheme.Light : ((backdrop == "dark") ? ElementTheme.Dark : ElementTheme.Default));
 		rootGrid.RequestedTheme = requestedTheme;
+		ApplyWindowDarkMode();
 		_widgets.ApplyTheme(_s.Theme);
 	}
 
@@ -950,6 +1074,7 @@ public sealed partial class MainWindow : Window
 		AccentSwatch.Background = new SolidColorBrush(c);
 		if (save)
 		{
+			_s.UseSystemAccent = false;
 			_s.Accent = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 			_s.Save();
 		}
@@ -958,7 +1083,7 @@ public sealed partial class MainWindow : Window
 
 	private void InitAccentUi()
 	{
-		AccentSwatch.Background = new SolidColorBrush(ParseHex(_s.Accent));
+		AccentSwatch.Background = new SolidColorBrush(ResolveEffectiveAccent());
 		int num = 0;
 		string[] accentSwatches = AccentSwatches;
 		for (int i = 0; i < accentSwatches.Length; i++)
@@ -980,11 +1105,33 @@ public sealed partial class MainWindow : Window
 			};
 			((num++ < 5) ? AccentPresets : AccentPresets2).Children.Add(button);
 		}
+		if (AccentPresets.Parent is StackPanel accentPanel)
+		{
+			ToggleSwitch tglSysAccent = new ToggleSwitch
+			{
+				Header = L.T("اتّباع لون نظام ويندوز تلقائيًا"),
+				IsOn = _s.UseSystemAccent,
+				OnContent = L.T("مفعّل"),
+				OffContent = L.T("متوقف"),
+				FlowDirection = L.Flow
+			};
+			ControlIds.Set(tglSysAccent, "UseSystemAccentToggle");
+			tglSysAccent.Toggled += delegate
+			{
+				if (!_loading)
+				{
+					_s.UseSystemAccent = tglSysAccent.IsOn;
+					_s.Save();
+					SetAccent(ResolveEffectiveAccent(), save: false);
+				}
+			};
+			accentPanel.Children.Add(tglSysAccent);
+		}
 	}
 
 	private async void AccentCustom_Click(object sender, RoutedEventArgs e)
 	{
-		Color chosen = ParseHex(_s.Accent);
+		Color chosen = ResolveEffectiveAccent();
 		bool changed = false;
 		ColorPicker colorPicker = new ColorPicker
 		{
@@ -1001,6 +1148,7 @@ public sealed partial class MainWindow : Window
         debounce.IsRepeating = false;
         debounce.Tick += delegate
         {
+            _s.UseSystemAccent = false;
             _s.Accent = $"#{chosen.R:X2}{chosen.G:X2}{chosen.B:X2}";
             _s.Save();
         };
@@ -1043,6 +1191,7 @@ public sealed partial class MainWindow : Window
 
 	private void AccentReset_Click(object sender, RoutedEventArgs e)
 	{
+		_s.UseSystemAccent = false;
 		SetAccent(DefaultAccent, save: true);
 		_s.Accent = "";
 		_s.Save();
@@ -1174,7 +1323,7 @@ public sealed partial class MainWindow : Window
 	private void SlideIn(FrameworkElement page)
 	{
 		_navMotion?.Stop();
-		if (!new UISettings().AnimationsEnabled)
+		if (!WindowsNative.AnimationsEnabled)
 		{
 			page.Opacity = 1.0;
 			page.RenderTransform = new TranslateTransform();
@@ -1292,6 +1441,7 @@ public sealed partial class MainWindow : Window
 		if (_s.LocationPending)
 		{
 			_res = new Times.Result(null, null, Offline: false);
+			InvalidateOffsetCache();
 			TxtCity.Text = L.T("الموقع غير محدد");
 			TxtDates.Text = "";
 			TxtStatus.Text = (_locateFailed ? L.T("تعذ\u0651ر تحديد موقعك تلقائي\u064bا. اختر دولتك ومدينتك من الإعدادات.") : L.T("جار\u064d تحديد موقعك..."));
@@ -1299,7 +1449,7 @@ public sealed partial class MainWindow : Window
 			Tick();
 			return;
 		}
-		Settings s = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s));
+		Settings s = JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(_s)) ?? _s;
 		Times.Result result;
 		try
 		{
@@ -1319,16 +1469,17 @@ public sealed partial class MainWindow : Window
 			_s.Save();
 		}
 		_res = result;
+		InvalidateOffsetCache();
 		if (result.Today != null)
 		{
 			DateTime nowCity = Times.Now(_s.TzParam ?? _s.Location.Tz);
 			_loadedDay = nowCity.Date;
-			var adjToday = Times.ApplyOffsets(result.Today.T, _s);
+			var adjToday = GetAdjustedToday(result.Today.T);
 			for (int i = 0; i < 6; i++)
 			{
 				_rowTime[i].Text = Times.FormatTime(adjToday[Times.Keys[i]], _s.Use24HourFormat);
 			}
-			var adjTomorrow = result.Tomorrow != null ? Times.ApplyOffsets(result.Tomorrow.T, _s) : null;
+			var adjTomorrow = result.Tomorrow != null ? GetAdjustedTomorrow(result.Tomorrow.T) : null;
 			UpdateExtrasUi(nowCity, adjToday, adjTomorrow);
 		}
 		ShowDatesAndCity(result);
@@ -1354,7 +1505,7 @@ public sealed partial class MainWindow : Window
 	{
 		TxtCity.Text = _s.Location.Display;
 		DateTime dateTime = Times.Now(_s.TzParam ?? _s.Location.Tz);
-		string text = (L.IsArabic ? dateTime.ToString("dddd d MMMM yyyy", new CultureInfo("ar-EG")) : (HijriUtil.Days[(int)dateTime.DayOfWeek] + " " + dateTime.Day + " " + HijriUtil.GMonths[dateTime.Month - 1] + " " + dateTime.Year));
+		string text = (L.IsArabic ? dateTime.ToString("dddd d MMMM yyyy", ArEgCulture) : (HijriUtil.Days[(int)dateTime.DayOfWeek] + " " + dateTime.Day + " " + HijriUtil.GMonths[dateTime.Month - 1] + " " + dateTime.Year));
 		string hijriDisplay = "";
 		if (r.Today != null)
 		{
@@ -1377,8 +1528,31 @@ public sealed partial class MainWindow : Window
 		if (App.E2ELog != null)
 		{
 			File.AppendAllText(App.E2ELog, kind + "|" + body + "\n");
+			return;
 		}
-		else
+		if (_s.RespectFocusAssist && WindowsNative.IsQuietHoursOrBusy())
+		{
+			return;
+		}
+		bool includeStop = kind is "adhan" or "iqama";
+		bool sent = WindowsNative.TryShowToast(kind, title, body, silent, includeStop, action =>
+		{
+			DispatcherQueue.TryEnqueue(delegate
+			{
+				if (_quit) return;
+				if (action == "stop")
+				{
+					Sounds.Stop();
+					BtnStopAudio.Visibility = Visibility.Collapsed;
+				}
+				else
+				{
+					Nav.SelectedItem = Nav.MenuItems[0];
+					ShowFlyout(nearCursor: false);
+				}
+			});
+		});
+		if (!sent)
 		{
 			_tray.Notify(title, body, silent);
 		}
@@ -1386,13 +1560,12 @@ public sealed partial class MainWindow : Window
 
 	private void Tick()
 	{
-        BtnStopAudio.Visibility = Sounds.Playing ? Visibility.Visible : Visibility.Collapsed;
 		if (DateTime.Now >= _azkarNext)
 		{
 			_azkarNext = DateTime.Now.AddMinutes(Math.Max(1, _s.AzkarMinutes));
 			try
 			{
-				_tray.Notify(L.T("منبه الأذكار"), AzkarData.RandomShort().Text);
+				Notify2("azkar", L.T("منبه الأذكار"), AzkarData.RandomShort().Text, silent: false);
 			}
 			catch
 			{
@@ -1401,7 +1574,7 @@ public sealed partial class MainWindow : Window
 		DateTime dateTime = Times.Now(_s.TzParam ?? _s.Location.Tz);
 		if ((_loadedDay != dateTime.Date || _res?.Today == null || _res.Offline) && !_s.LocationPending && _reload.Due)
 		{
-			ReloadAsync();
+			_ = ReloadAsync();
 		}
 		if (App.E2EClock != null && _res?.Today != null)
 		{
@@ -1423,12 +1596,13 @@ public sealed partial class MainWindow : Window
 			PushWidget("--", "", "--:--", L.T("الصلاة القادمة"), null, msg: false);
 			return;
 		}
-		var todayT = Times.ApplyOffsets(_res.Today.T, _s);
-		var tomorrowT = _res.Tomorrow != null ? Times.ApplyOffsets(_res.Tomorrow.T, _s) : null;
-		var yesterdayT = _res.Yesterday != null ? Times.ApplyOffsets(_res.Yesterday.T, _s) : null;
+		var todayT = GetAdjustedToday(_res.Today.T);
+		var tomorrowT = _res.Tomorrow != null ? GetAdjustedTomorrow(_res.Tomorrow.T) : null;
+		var yesterdayT = _res.Yesterday != null ? GetAdjustedYesterday(_res.Yesterday.T) : null;
 
         if (_s.NotifyAdhan)
         {
+            bool quietSuppressed = App.E2ELog == null && _s.RespectFocusAssist && WindowsNative.IsQuietHoursOrBusy();
             foreach (var source in new[] { (day: dateTime.Date.AddDays(-1), times: yesterdayT, next: todayT), (day: dateTime.Date, times: todayT, next: tomorrowT) })
             {
                 if (source.times == null) continue;
@@ -1444,7 +1618,7 @@ public sealed partial class MainWindow : Window
                         _s.LastAdhanKey = key;
                         _s.Save();
                         string adhanMode = (i == 0 && !string.IsNullOrEmpty(_s.FajrAdhanSound)) ? _s.FajrAdhanSound : _s.AdhanSound;
-                        bool audio = Sounds.Available("adhan", adhanMode, _s.CustomAdhanPath);
+                        bool audio = !quietSuppressed && Sounds.Available("adhan", adhanMode, _s.CustomAdhanPath);
                         try { Notify2("adhan", L.T("مواقيت الصلاة"), L.T("حان الآن موعد أذان ") + Times.Names[i], audio || adhanMode == "none"); }
                         catch (Exception error) { Log.Error("adhan-notification", error); }
                         if (audio) Sounds.Play("adhan", adhanMode, _s.SoundVolume, _s.SoundFadeIn, _s.CustomAdhanPath);
@@ -1455,7 +1629,7 @@ public sealed partial class MainWindow : Window
                         _lastIqama = key;
                         _s.LastIqamaKey = key;
                         _s.Save();
-                        bool audio = Sounds.Available("iqama", _s.IqamaSound, _s.CustomIqamaPath);
+                        bool audio = !quietSuppressed && Sounds.Available("iqama", _s.IqamaSound, _s.CustomIqamaPath);
                         try { Notify2("iqama", L.T("مواقيت الصلاة"), L.T("حان وقت إقامة صلاة ") + Times.Names[i], audio || _s.IqamaSound == "none"); }
                         catch (Exception error) { Log.Error("iqama-notification", error); }
                         if (audio) Sounds.Play("iqama", _s.IqamaSound, _s.SoundVolume, _s.SoundFadeIn, _s.CustomIqamaPath);
@@ -1491,6 +1665,7 @@ public sealed partial class MainWindow : Window
 		Color? color = null;
 		bool msg = false;
 		string text4;
+		string countWithSeconds;
 		string unit;
 		string title;
 		switch (d.Phase)
@@ -1498,6 +1673,7 @@ public sealed partial class MainWindow : Window
 		case Times.Phase.Adhan:
 			text3 = L.T("الصلاة الحالية");
 			text4 = L.T("حان وقت الاذان");
+			countWithSeconds = text4;
 			unit = "";
 			color = Green;
 			msg = true;
@@ -1507,6 +1683,7 @@ public sealed partial class MainWindow : Window
 		case Times.Phase.Iqama:
 			text3 = L.T("الإقامة");
 			text4 = Times.FmtMinutes(d.Left);
+			countWithSeconds = Times.FmtMS(d.Left);
 			unit = L.T("دقيقة");
 			color = Amber;
 			title = L.T("باقي على إقامة صلاة ") + Times.Names[d.Idx];
@@ -1514,6 +1691,7 @@ public sealed partial class MainWindow : Window
 		case Times.Phase.IqamaNow:
 			text3 = L.T("الصلاة الحالية");
 			text4 = L.T("حان وقت الاقامة");
+			countWithSeconds = text4;
 			unit = "";
 			color = Green;
 			msg = true;
@@ -1521,6 +1699,7 @@ public sealed partial class MainWindow : Window
 			break;
 		default:
 			text4 = Times.FmtHM(d.Left);
+			countWithSeconds = Times.Fmt(d.Left);
 			unit = L.T("ساعة");
 			title = ((d.Idx == 1) ? L.T("باقي على الشروق") : (L.T("باقي على صلاة ") + text));
 			break;
@@ -1538,13 +1717,16 @@ public sealed partial class MainWindow : Window
 		MainProgress.Value = Math.Clamp(progress * 100.0, 0.0, 100.0);
         }
 		int activeIdx = d.Tomorrow ? -1 : d.Idx;
-		var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, effectiveToday, effectiveTomorrow, activeIdx, progress);
-		_widgets.Update(snap);
+		if (_widgets.AnyVisible)
+		{
+			var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, effectiveToday, effectiveTomorrow, activeIdx, progress, countWithSeconds);
+			_widgets.Update(snap);
+		}
 		SetHover(title, text4, unit, text + " " + text2 + "  -  " + _s.Location.Display, color, msg);
 		if (AppWindow.IsVisible && activeIdx != _hl)
 		{
 			_hl = activeIdx;
-			Color accent = ParseHex(_s.Accent);
+			Color accent = ResolveEffectiveAccent();
 			SolidColorBrush hlBg = new SolidColorBrush(Color.FromArgb(40, accent.R, accent.G, accent.B));
 			SolidColorBrush hlBorder = new SolidColorBrush(accent);
 			SolidColorBrush transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
@@ -1742,6 +1924,7 @@ public sealed partial class MainWindow : Window
 
 	private void PushWidget(string n, string t, string c, string header, Color? color, bool msg, string unit = "")
 	{
+		if (!_widgets.AnyVisible) return;
 		DateTime nowCity = Times.Now(_s.TzParam ?? _s.Location.Tz);
 		var snap = BuildWidgetSnapshot(n, t, c, header, color, msg, unit, nowCity, _res?.Today?.T, _res?.Tomorrow?.T, -1, 0.0);
 		_widgets.Update(snap);
@@ -1897,11 +2080,12 @@ public sealed partial class MainWindow : Window
 		SyncCitySelection();
 		LoadCalculationUi();
 		L.Clear(PanelCalendar);
-		PanelCalendar.Children.Add(new CalendarPage(_s));
+		PanelCalendar.Children.Add(new CalendarPage(_s, _hwnd));
 		L.Clear(PanelConvert);
 		PanelConvert.Children.Add(new ConverterPage());
 		L.Clear(PanelAzkar);
-		PanelAzkar.Children.Add(new AzkarPage(_s, OnAzkarChanged));
+		_azkarPage = new AzkarPage(_s, OnAzkarChanged, () => _widgets.RefreshTasbih());
+		PanelAzkar.Children.Add(_azkarPage);
 		BuildIqamaAndSounds();
 		BuildWidgetGallery();
 		RefreshSavedLocationsUi();
@@ -1966,7 +2150,7 @@ public sealed partial class MainWindow : Window
 		LoadCalculationUi();
 		_s.Save();
 		SyncCitySelection();
-		ReloadAsync();
+		_ = ReloadAsync();
 	}
 
 	private void Country_Changed(object sender, SelectionChangedEventArgs e)
@@ -2102,7 +2286,7 @@ public sealed partial class MainWindow : Window
 		try
 		{
 			string text;
-			Times.Place place2;
+			Times.Place? place2;
 			if (App.E2EDetect == "ok")
 			{
 				Times.Place place = new Times.Place("E2E City", 40.7128, -74.006, "E2E City", "United States", "US");
@@ -2113,13 +2297,11 @@ public sealed partial class MainWindow : Window
 			{
 				place2 = null;
 				text = "";
-				_ = ((Times.Place?)null, "");
 			}
 			else
 			{
-				(Times.Place, string) tuple = await Times.Detect();
+				(Times.Place? place, string source) tuple = await Times.Detect();
 				(place2, text) = tuple;
-				_ = (tuple.Item1, tuple.Item2);
 			}
 			if (!_s.LocationPending)
 			{
@@ -2131,7 +2313,7 @@ public sealed partial class MainWindow : Window
 				_loading = true;
 				TxtDetect.Text = L.T("تعذ\u0651ر تحديد الموقع");
 				_loading = false;
-				ReloadAsync();
+				_ = ReloadAsync();
 				{
 					foreach (NavigationViewItem item in Nav.MenuItems.Concat(Nav.FooterMenuItems).OfType<NavigationViewItem>())
 					{
@@ -2242,7 +2424,7 @@ public sealed partial class MainWindow : Window
 		{
 			_s.Dst = (string)((RadioButton)sender).Tag;
 			_s.Save();
-			ReloadAsync();
+			_ = ReloadAsync();
 		}
 	}
 

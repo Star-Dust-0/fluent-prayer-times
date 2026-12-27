@@ -113,6 +113,28 @@ internal sealed class TrayIcon : IDisposable
 
 	public Action? OnSystemThemeChanged;
 
+	public Action? OnSystemWake;
+
+	public Action? OnSystemTimeChanged;
+
+	public Action? OnDisplayChanged;
+
+	public Action? OnGlobalHotkey;
+
+	private const uint WM_TIMECHANGE = 0x001Eu;
+	private const uint WM_DISPLAYCHANGE = 0x007Eu;
+	private const uint WM_POWERBROADCAST = 0x0218u;
+	private const uint WM_HOTKEY = 0x0312u;
+	private const int PBT_APMRESUMESUSPEND = 0x0007;
+	private const int PBT_APMRESUMEAUTOMATIC = 0x0012;
+	private const int HOTKEY_ID = 0x4650; // 'FP'
+	private const uint MOD_ALT = 0x0001u;
+	private const uint MOD_CONTROL = 0x0002u;
+	private const uint MOD_NOREPEAT = 0x4000u;
+	private const uint VK_P = 0x50u;
+
+	private bool _hotkeyRegistered;
+
 	private (int id, string text)[] _items;
 
 	public void UpdateItems((int id, string text)[] items) => _items = items;
@@ -127,8 +149,37 @@ internal sealed class TrayIcon : IDisposable
 
 	private bool _added;
 
+	[DllImport("user32.dll")]
+	private static extern bool RegisterHotKey(nint hWnd, int id, uint fsModifiers, uint vk);
+
+	[DllImport("user32.dll")]
+	private static extern bool UnregisterHotKey(nint hWnd, int id);
+
 	[DllImport("shell32.dll")]
 	private static extern int Shell_NotifyIconGetRect(ref NOTIFYICONIDENTIFIER id, out RECT r);
+
+	public bool SetGlobalHotkey(bool enabled)
+	{
+		try
+		{
+			if (enabled && !_hotkeyRegistered)
+			{
+				_hotkeyRegistered = RegisterHotKey(_hwnd, HOTKEY_ID, MOD_CONTROL | MOD_ALT | MOD_NOREPEAT, VK_P);
+				return _hotkeyRegistered;
+			}
+			if (!enabled && _hotkeyRegistered)
+			{
+				UnregisterHotKey(_hwnd, HOTKEY_ID);
+				_hotkeyRegistered = false;
+			}
+			return !enabled || _hotkeyRegistered;
+		}
+		catch (Exception ex)
+		{
+			Log.Error("hotkey", ex);
+			return false;
+		}
+	}
 
 	public bool TryGetAnchor(out int x, out int y)
 	{
@@ -381,6 +432,27 @@ internal sealed class TrayIcon : IDisposable
 			{
 			}
 		}
+		else if (msg == WM_POWERBROADCAST)
+		{
+			int ev = (int)w;
+			if (ev == PBT_APMRESUMESUSPEND || ev == PBT_APMRESUMEAUTOMATIC)
+			{
+				try { OnSystemWake?.Invoke(); } catch { }
+			}
+		}
+		else if (msg == WM_TIMECHANGE)
+		{
+			try { OnSystemTimeChanged?.Invoke(); } catch { }
+		}
+		else if (msg == WM_DISPLAYCHANGE)
+		{
+			try { OnDisplayChanged?.Invoke(); } catch { }
+		}
+		else if (msg == WM_HOTKEY && (int)w == HOTKEY_ID)
+		{
+			try { OnGlobalHotkey?.Invoke(); } catch { }
+			return IntPtr.Zero;
+		}
 		return DefSubclassProc(h, msg, w, l);
 	}
 
@@ -406,6 +478,7 @@ internal sealed class TrayIcon : IDisposable
 
 	public void Dispose()
 	{
+		SetGlobalHotkey(false);
 		if (_added)
 		{
 			NOTIFYICONDATA d = Data(0u);

@@ -14,6 +14,7 @@ internal sealed class WidgetManager
     public Action? OpenMainRequested;
     public Action? StopAudioRequested;
     public Action? SettingsChanged;
+    public Action? TasbihChanged;
 
     public WidgetManager(Settings s)
     {
@@ -80,6 +81,7 @@ internal sealed class WidgetManager
                 };
                 win.OpenMainRequested = () => OpenMainRequested?.Invoke();
                 win.StopAudioRequested = () => StopAudioRequested?.Invoke();
+                win.TasbihChanged = () => TasbihChanged?.Invoke();
                 win.SettingsChanged = () =>
                 {
                     ApplyAppearance();
@@ -117,6 +119,41 @@ internal sealed class WidgetManager
         }
     }
 
+    public void ApplyPreset(string preset)
+    {
+        string[] target = preset switch
+        {
+            "minimal" => new[] { "pill" },
+            "full" => new[] { "classic", "schedule", "clock", "extras" },
+            "ramadan" => new[] { "fasting", "timeline", "azkar" },
+            _ => new[] { "classic" }
+        };
+        foreach (string existing in _open.Keys.ToList())
+        {
+            if (!target.Contains(existing))
+                SetWidget(existing, false, save: false);
+        }
+        _s.ActiveWidgets.Clear();
+        _s.WidgetStyle = target[0];
+        foreach (string style in target)
+        {
+            SetWidget(style, true, save: false);
+        }
+        _s.Save();
+        VisibilityChanged?.Invoke();
+    }
+
+    public void ResetPositions()
+    {
+        _s.WidgetPositions.Clear();
+        _s.WidgetSnap = 2;
+        _s.Save();
+        foreach (var win in _open.Values)
+        {
+            win.RepositionForDisplayChange();
+        }
+    }
+
     public void Update(WidgetSnapshot snap)
     {
         _lastSnap = snap;
@@ -124,6 +161,22 @@ internal sealed class WidgetManager
         foreach (var win in _open.Values)
         {
             win.Update(snap);
+        }
+    }
+
+    public void RefreshTasbih()
+    {
+        if (_open.TryGetValue("azkar", out var azkar))
+        {
+            azkar.RefreshTasbihExternal();
+        }
+    }
+
+    public void RepositionAll()
+    {
+        foreach (var win in _open.Values)
+        {
+            win.RepositionForDisplayChange();
         }
     }
 

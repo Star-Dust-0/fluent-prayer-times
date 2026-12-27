@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fluent Prayer Times — مواقيت الصلاة لويندوز 11</title>
+  <meta name="description" content="برنامج مواقيت الصلاة لنظام ويندوز 10 و11 بتصميم WinUI 3 الأصلي، 10 ويدجتس لسطح المكتب، إشعارات أذان وإقامة أصلية، تقويم هجري، أذكار وسبحة، والعمل الكامل دون إنترنت.">
+  <meta property="og:title" content="Fluent Prayer Times — مواقيت الصلاة لويندوز">
+  <meta property="og:description" content="مواقيت الصلاة بتصميم Windows 11 Fluent الأصلي مع 10 ويدجتس لسطح المكتب والعمل دون إنترنت بـ 12 لغة.">
+  <meta property="og:image" content="https://star-dust-0.github.io/fluent-prayer-times/screenshots/1-main-dark.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="app-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="progress-bar" id="progress" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <img src="app-icon.png" width="34" height="34" alt="">
+      <span data-i18n="brand">مواقيت الصلاة</span>
+    </a>
+
+    <nav class="nav-links" aria-label="التنقل الرئيسي">
+      <a href="#features" data-i18n="nav.features">المميزات</a>
+      <a href="#widgets" data-i18n="nav.widgets">الويدجتس</a>
+      <a href="#native" data-i18n="nav.native">تكامل ويندوز</a>
+      <a href="#gallery" data-i18n="nav.gallery">لقطات الشاشة</a>
+      <a href="#download" data-i18n="nav.download">التحميل</a>
+      <a href="#faq" data-i18n="nav.faq">الأسئلة</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="pill-btn" id="langToggle" type="button" aria-label="Switch language">EN</button>
+      <button class="pill-btn" id="themeToggle" type="button" aria-label="تبديل المظهر">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <a class="btn btn-sm nav-cta-desktop" href="#download" data-i18n="nav.cta">تحميل</a>
+      <button class="pill-btn nav-burger" id="burgerBtn" type="button" aria-label="القائمة" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mobile-nav" id="mobileNav">
+  <a href="#features" data-i18n="nav.features">المميزات</a>
+  <a href="#widgets" data-i18n="nav.widgets">الويدجتس</a>
+  <a href="#native" data-i18n="nav.native">تكامل ويندوز</a>
+  <a href="#gallery" data-i18n="nav.gallery">لقطات الشاشة</a>
+  <a href="#download" data-i18n="nav.download">التحميل</a>
+  <a href="#faq" data-i18n="nav.faq">الأسئلة</a>
+</div>
+
+<main id="top">
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-ambient" aria-hidden="true">
+      <svg class="hero-ornament" viewBox="0 0 400 400" fill="none">
+        <g stroke="currentColor" stroke-width="0.9">
+          <rect x="90" y="90" width="220" height="220" transform="rotate(0 200 200)"/>
+          <rect x="90" y="90" width="220" height="220" transform="rotate(45 200 200)"/>
+          <rect x="125" y="125" width="150" height="150" transform="rotate(22.5 200 200)"/>
+          <rect x="125" y="125" width="150" height="150" transform="rotate(67.5 200 200)"/>
+          <circle cx="200" cy="200" r="156"/>
+          <circle cx="200" cy="200" r="110"/>
+          <circle cx="200" cy="200" r="64"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="hero.eyebrow">تطبيق ويندوز مفتوح المصدر · الإصدار 2.1.0</p>
+        <h1 class="hero-title" data-i18n="hero.title">Fluent Prayer Times</h1>
+        <p class="hero-tag" data-i18n="hero.tag">مواقيت صلاتك على سطح مكتب ويندوز، بسكينة وجمال أصيل.</p>
+        <p class="hero-sub" data-i18n="hero.sub">مبني أصليًا بتقنية WinUI 3 و.NET 10 لنظام ويندوز 10 و11. يجمع 10 ويدجتس لسطح المكتب، وإشعارات أذان وإقامة أصلية، وتقويمًا هجريًا، وأذكارًا وسبحة، والعمل الكامل دون إنترنت باثنتي عشرة لغة.</p>
+
+        <div class="hero-cta">
+          <a class="btn btn-lg" id="heroDownload" href="#download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span data-i18n="hero.cta1">حمّل الإصدار 2.1.0</span>
+          </a>
+          <a class="btn btn-ghost btn-lg" id="heroGithub" href="https://github.com/Star-Dust-0/fluent-prayer-times" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            <span data-i18n="hero.cta2">الكود على GitHub</span>
+          </a>
+        </div>
+
+        <ul class="hero-specs">
+          <li data-i18n="hero.chip1">Windows 10 &amp; 11 (x64)</li>
+          <li data-i18n="hero.chip2">WinUI 3 &amp; Mica / Acrylic</li>
+          <li data-i18n="hero.chip3">10 ويدجتس لسطح المكتب</li>
+          <li data-i18n="hero.chip4">12 لغة · RTL كامل</li>
+        </ul>
+      </div>
+
+      <div class="hero-stage">
+        <div class="win-frame">
+          <div class="win-screen">
+            <img src="screenshots/1-main-dark.jpg" alt="الواجهة الرئيسية لبرنامج مواقيت الصلاة" data-i18n-attr="alt:alt.hero" fetchpriority="high">
+          </div>
+        </div>
+        <div class="hero-float-widget" aria-hidden="true">
+          <div class="fw-head">
+            <span data-i18n="fw.next">الصلاة القادمة</span>
+            <span>● Fluent</span>
+          </div>
+          <div class="fw-prayer">
+            <b data-i18n="fw.asr">العصر</b>
+            <span>3:52 PM</span>
+          </div>
+          <div class="fw-count" id="heroLiveCount">01:24:36</div>
+          <div class="fw-bar"><i id="heroLiveBar"></i></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- METRICS -->
+  <section class="metrics" aria-label="أرقام التطبيق">
+    <div class="wrap metrics-in">
+      <div class="metric reveal"><b>10</b><span data-i18n="stat1">ويدجتس لسطح المكتب</span></div>
+      <div class="metric reveal"><b>12</b><span data-i18n="stat2">لغة بواجهات أصلية</span></div>
+      <div class="metric reveal"><b>22+</b><span data-i18n="stat3">طريقة حساب فلكي</span></div>
+      <div class="metric reveal"><b>100%</b><span data-i18n="stat4">عمل دون إنترنت ومفتوح المصدر</span></div>
+    </div>
+  </section>
+
+  <!-- FEATURE STAGE -->
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow" data-i18n="feat.eyebrow">المميزات</p>
+        <h2 data-i18n="feat.title">كل ما تحتاجه لصلاتك، في نافذة واحدة هادئة</h2>
+        <p class="lede" data-i18n="feat.sub">تصميم متكامل مع شريط مهام ويندوز لا يزاحم شغلك، ويمنحك دقة حسابية وثراءً وظيفيًا عند الحاجة.</p>
+      </div>
+
+      <div class="stage-grid">
+        <div class="feat-list" role="tablist" aria-label="مميزات التطبيق">
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="true" data-shot="screenshots/1-main-dark.jpg" data-alt-key="alt.f1" id="featTab1">
+            <div class="feat-item-head">
+              <span class="num">٠١</span>
+              <h3 data-i18n="f1.t">مواقيت دقيقة وشريط تقدّم حقيقي</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f1.d">عداد حي للصلاة القادمة مع شريط تقدّم يعكس النسبة الفعلية المنقضية بين الصلاتين، بطاقة الأوقات الإضافية (الإمساك، الضحى، منتصف الليل، الثلث الأخير)، اتجاه القبلة والمسافة إلى الكعبة، وتبديل سريع بين المدن المفضلة.</p>
+              <div class="feat-inline-shot"><img src="screenshots/1-main-dark.jpg" loading="lazy" alt="مواقيت الصلاة"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/6-widget.png" data-alt-key="alt.f2" id="featTab2">
+            <div class="feat-item-head">
+              <span class="num">٠٢</span>
+              <h3 data-i18n="f2.t">10 ويدجتس لسطح المكتب تعمل سويًا</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f2.d">اختر من بين عشرة ويدجتس مستقلة مع قوالب سريعة، تحكم كامل بالشفافية والحجم والخلفية (Acrylic أو Mica Alt أو معتم)، 3 طبقات ظهور بما فيها التثبيت خلف النوافذ، تجاهل النقرات، عرض الثواني، ودعم الشاشات المتعددة.</p>
+              <div class="feat-inline-shot"><img src="screenshots/6-widget.png" loading="lazy" alt="ويدجت سطح المكتب"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/4-hijri-calendar.jpg" data-alt-key="alt.f3" id="featTab3">
+            <div class="feat-item-head">
+              <span class="num">٠٣</span>
+              <h3 data-i18n="f3.t">تقويم هجري تفاعلي وتصدير CSV</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f3.d">تقويم أم القرى الكامل مع تمييز الأيام البيض والمناسبات الإسلامية، معاينة مواقيت الصلاة لأي يوم بنقرة واحدة، تعديل التاريخ الهجري (-2 إلى +2 يوم)، وتصدير جدول الشهر كاملًا بصيغة CSV عبر نافذة الحفظ الأصلية في ويندوز.</p>
+              <div class="feat-inline-shot"><img src="screenshots/4-hijri-calendar.jpg" loading="lazy" alt="التقويم الهجري"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/2-azkar.png" data-alt-key="alt.f4" id="featTab4">
+            <div class="feat-item-head">
+              <span class="num">٠٤</span>
+              <h3 data-i18n="f4.t">منبّه الأذكار والسبحة الإلكترونية</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f4.d">مكتبة أذكار منتقاة من حصن المسلم مع التصفية بالتصنيف وزر النسخ، تذكير دوري بفاصل تختاره، وسبحة إلكترونية (33 / 100 / ∞) متزامنة لحظيًا مع ويدجت الأذكار على سطح المكتب.</p>
+              <div class="feat-inline-shot"><img src="screenshots/2-azkar.png" loading="lazy" alt="الأذكار والسبحة"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/3-date-converter.jpg" data-alt-key="alt.f5" id="featTab5">
+            <div class="feat-item-head">
+              <span class="num">٠٥</span>
+              <h3 data-i18n="f5.t">محوّل التاريخ الهجري والميلادي</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f5.d">تحويل فوري بالاتجاهين بين التقويم الهجري (أم القرى) والميلادي مع عرض اليوم الأسبوعي بدقة عالية، وبدون الحاجة لأي اتصال بالإنترنت.</p>
+              <div class="feat-inline-shot"><img src="screenshots/3-date-converter.jpg" loading="lazy" alt="محول التاريخ"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/7-hover.png" data-alt-key="alt.f6" id="featTab6">
+            <div class="feat-item-head">
+              <span class="num">٠٦</span>
+              <h3 data-i18n="f6.t">بطاقة تمرير سريعة في شريط المهام</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f6.d">مرّر المؤشر فوق أيقونة البرنامج بجانب الساعة لتظهر فورًا بطاقة Acrylic شفافة تعرض الوقت المتبقي للصلاة القادمة أو الإقامة، مع اختصار عالمي Ctrl+Alt+P لفتح النافذة من أي مكان.</p>
+              <div class="feat-inline-shot"><img src="screenshots/7-hover.png" loading="lazy" alt="بطاقة التمرير"></div>
+            </div></div>
+          </button>
+
+          <button class="feat-item reveal" type="button" role="tab" aria-selected="false" data-shot="screenshots/5-settings.png" data-alt-key="alt.f7" id="featTab7">
+            <div class="feat-item-head">
+              <span class="num">٠٧</span>
+              <h3 data-i18n="f7.t">تخصيص شامل: أذان، إقامة، ومظهر Fluent</h3>
+            </div>
+            <div class="feat-body"><div class="feat-body-in">
+              <p data-i18n="f7.d">تحكم بدرجة الصوت وتدرّجه، ملف أذان وإقامة مخصص من جهازك، تنبيه قبل الأذان للاستعداد والوضوء، تذكير سورة الكهف يوم الجمعة، تعديل الدقائق يدويًا لكل صلاة، ومزامنة لون السمة مع ويندوز.</p>
+              <div class="feat-inline-shot"><img src="screenshots/5-settings.png" loading="lazy" alt="الإعدادات"></div>
+            </div></div>
+          </button>
+        </div>
+
+        <div class="stage-preview" aria-live="polite">
+          <div class="stage-win-wrap">
+            <div class="win-frame stage-win">
+              <div class="win-screen stage-screen">
+                <img id="stageImg" src="screenshots/1-main-dark.jpg" alt="الواجهة الرئيسية لبرنامج مواقيت الصلاة">
+              </div>
+            </div>
+          </div>
+          <div class="stage-controls">
+            <button class="icon-btn" id="stagePrev" type="button" aria-label="الميزة السابقة">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <span class="stage-counter" id="stageCounter">٠١ / ٠٧</span>
+            <button class="icon-btn" id="stageNext" type="button" aria-label="الميزة التالية">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 DESKTOP WIDGETS INTERACTIVE SHOWCASE -->
+  <section class="section" id="widgets">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow" data-i18n="w.eyebrow">معرض الويدجتس</p>
+        <h2 data-i18n="w.title">عشرة ويدجتس لسطح المكتب — جرّبها هنا</h2>
+        <p class="lede" data-i18n="w.sub">يمكنك تشغيل ويدجت واحد أو عدة ويدجتس معًا، مع قوالب جاهزة وتحكم دقيق بالشفافية والحجم والموضع على الشاشات المتعددة.</p>
+      </div>
+
+      <div class="widgets-shell reveal">
+        <div class="widget-tabs" id="widgetTabs" role="tablist" aria-label="أشكال الويدجتس"></div>
+        <div class="widget-stage-layout">
+          <div class="desktop-canvas" id="widgetCanvas" aria-live="polite"></div>
+          <div class="widget-info">
+            <h3 id="widgetInfoTitle"></h3>
+            <p id="widgetInfoDesc"></p>
+            <ul class="widget-caps" id="widgetInfoCaps"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WINDOWS NATIVE API INTEGRATION -->
+  <section class="section" id="native">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow" data-i18n="nat.eyebrow">هندسة أصلية لويندوز</p>
+        <h2 data-i18n="nat.title">متكامل بعمق مع Windows 10 و 11 Native APIs</h2>
+        <p class="lede" data-i18n="nat.sub">ليس تطبيق ويب مغلفًا — بل تطبيق WinUI 3 أصلي خفيف وسريع يستفيد من واجهات نظام ويندوز مباشرة.</p>
+      </div>
+
+      <div class="native-grid">
+        <article class="native-card reveal">
+          <span class="native-tag">AppNotifications</span>
+          <h3 data-i18n="nat.c1t">إشعارات ويندوز 11 الأصلية</h3>
+          <p data-i18n="nat.c1d">إشعارات تفاعلية في مركز الإشعارات مع زر «إيقاف الصوت» مباشرة داخل إشعار الأذان والإقامة، واحترام اختياري لوضع عدم الإزعاج Focus Assist.</p>
+        </article>
+        <article class="native-card reveal">
+          <span class="native-tag">Mica &amp; ActiveAcrylic</span>
+          <h3 data-i18n="nat.c2t">خامات Fluent ومزامنة اللون</h3>
+          <p data-i18n="nat.c2d">خامات Mica وMica Alt وActiveAcrylic مع DWM Dark Mode ومزامنة فورية مع لون نظام ويندوز عبر UISettings.ColorValuesChanged.</p>
+        </article>
+        <article class="native-card reveal">
+          <span class="native-tag">Power · Time · Display</span>
+          <h3 data-i18n="nat.c3t">استجابة فورية لأحداث النظام</h3>
+          <p data-i18n="nat.c3d">تحديث فوري للمواقيت عند الاستيقاظ من السكون أو تغيير الساعة والمنطقة الزمنية، وإعادة تموضع ذكية للويدجتس عند تغيير الشاشات أو الدقة.</p>
+        </article>
+        <article class="native-card reveal">
+          <span class="native-tag">Geolocator &amp; Offline</span>
+          <h3 data-i18n="nat.c4t">تحديد موقع أصلي وعمل دون اتصال</h3>
+          <p data-i18n="nat.c4d">يستخدم Windows Geolocation API مع احتياطي سريع وحساب فلكي محلي دقيق (SolarCalc) وتخزين أسبوعي يضمن استمرار المواقيت دون إنترنت.</p>
+        </article>
+        <article class="native-card reveal">
+          <span class="native-tag">FilePickers &amp; Hotkey</span>
+          <h3 data-i18n="nat.c5t">نوافذ ملفات أصلية واختصار عالمي</h3>
+          <p data-i18n="nat.c5d">نوافذ FileOpenPicker وFileSavePicker لاختيار صوت الأذان وتصدير CSV، مع اختصار عالمي اختياري Ctrl+Alt+P لفتح البرنامج من أي تطبيق.</p>
+        </article>
+        <article class="native-card reveal">
+          <span class="native-tag">Self-Contained .NET 10</span>
+          <h3 data-i18n="nat.c6t">جاهز فورًا بلا متطلبات إضافية</h3>
+          <p data-i18n="nat.c6d">يتضمن ملفات .NET 10 وWindows App Runtime بالكامل، مع مُحدِّث تلقائي يتحقق من بصمة SHA-256 وحفظ ذري آمن للإعدادات.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section class="section" id="gallery">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow" data-i18n="gal.eyebrow">لقطات الشاشة</p>
+        <h2 data-i18n="gal.title">نظرة قريبة على واجهة التطبيق</h2>
+      </div>
+      <div class="gallery-grid" id="galleryGrid">
+        <figure class="shot-card reveal" data-index="0">
+          <div class="shot-thumb"><img src="screenshots/1-main-dark.jpg" loading="lazy" alt="شاشة مواقيت الصلاة"></div>
+          <figcaption data-i18n="gal.c1">الواجهة الرئيسية والعدّاد (الوضع الداكن)</figcaption>
+        </figure>
+        <figure class="shot-card reveal" data-index="1">
+          <div class="shot-thumb"><img src="screenshots/4-hijri-calendar.jpg" loading="lazy" alt="التقويم الهجري"></div>
+          <figcaption data-i18n="gal.c2">التقويم الهجري والمناسبات الإسلامية</figcaption>
+        </figure>
+        <figure class="shot-card reveal" data-index="2">
+          <div class="shot-thumb"><img src="screenshots/2-azkar.png" loading="lazy" alt="صفحة الأذكار"></div>
+          <figcaption data-i18n="gal.c3">منبّه الأذكار والسبحة الإلكترونية</figcaption>
+        </figure>
+        <figure class="shot-card reveal" data-index="3">
+          <div class="shot-thumb"><img src="screenshots/3-date-converter.jpg" loading="lazy" alt="محول التاريخ"></div>
+          <figcaption data-i18n="gal.c4">محوّل التاريخ الهجري والميلادي</figcaption>
+        </figure>
+        <figure class="shot-card reveal" data-index="4">
+          <div class="shot-thumb"><img src="screenshots/5-settings.png" loading="lazy" alt="الإعدادات"></div>
+          <figcaption data-i18n="gal.c5">إعدادات المظهر واللون والموقع</figcaption>
+        </figure>
+        <figure class="shot-card reveal" data-index="5">
+          <div class="shot-thumb"><img src="screenshots/7-hover.png" loading="lazy" alt="بطاقة التمرير"></div>
+          <figcaption data-i18n="gal.c6">بطاقة التمرير فوق شريط المهام</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPEN SOURCE & LANGUAGES -->
+  <section class="section">
+    <div class="wrap panels-grid">
+      <div class="panel reveal">
+        <div>
+          <p class="eyebrow" data-i18n="open.eyebrow">مفتوح المصدر وشفاف</p>
+          <h2 data-i18n="open.title">مجاني تمامًا، بلا إعلانات ولا تتبع</h2>
+          <p class="lede" data-i18n="open.sub">جميع ملفات الكود المصدري وبناء الإصدارات واختبارات التحقق منشورة علنًا على GitHub برخصة MIT، مع ملف بصمات SHA-256 لكل إصدار.</p>
+        </div>
+        <div>
+          <a class="btn btn-ghost" href="https://github.com/Star-Dust-0/fluent-prayer-times" rel="noopener">
+            <span data-i18n="open.cta">افتح المستودع على GitHub</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="panel reveal" id="langs">
+        <div>
+          <p class="eyebrow" data-i18n="langs.eyebrow">اللغات</p>
+          <h2 data-i18n="langs.title">اثنتا عشرة لغة، وواجهة عربية أصلية</h2>
+          <p class="lede" data-i18n="langs.sub">دعم كامل لاتجاه اليمين إلى اليسار (RTL) واليسار إلى اليمين (LTR)، مع ترجمة فورية لقائمة شريط المهام والويدجتس وأسماء الدول.</p>
+        </div>
+        <ul class="lang-list">
+          <li>العربية</li><li>English</li><li>Français</li><li>Deutsch</li><li>Español</li><li>Türkçe</li>
+          <li>اردو</li><li>Bahasa Indonesia</li><li>Русский</li><li>Português</li><li>فارسی</li><li>التلقائي</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD HUB -->
+  <section class="section" id="download">
+    <div class="wrap">
+      <div class="dl reveal">
+        <div class="dl-head">
+          <div>
+            <p class="eyebrow" data-i18n="dl.eyebrow">التحميل</p>
+            <h2 data-i18n="dl.title">الإصدار 2.1.0</h2>
+            <p class="dl-release-meta"><span data-i18n="dl.published">نُشر في 27 ديسمبر 2026</span> · <span id="releaseTag">v2.1.0</span></p>
+          </div>
+          <img class="dl-icon" src="app-icon.png" width="68" height="68" alt="">
+        </div>
+
+        <div class="dl-grid">
+          <a class="dl-item recommended" id="dlInstaller" href="https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest">
+            <span class="dl-kind" data-i18n="dl.installer">المثبّت الرسمي (موصى به)</span>
+            <b>FluentPrayerTimes-v2.1.0-installer-win-x64.exe</b>
+            <span class="dl-meta" data-i18n="dl.installerSize">~70 ميجابايت · Windows 10/11 x64</span>
+            <span class="dl-go">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="dl.get">تنزيل</span>
+            </span>
+          </a>
+
+          <a class="dl-item" id="dlPortable" href="https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest">
+            <span class="dl-kind" data-i18n="dl.portable">النسخة المحمولة (Portable)</span>
+            <b>FluentPrayerTimes-v2.1.0-portable-win-x64.zip</b>
+            <span class="dl-meta" data-i18n="dl.portableSize">~102 ميجابايت · فك الضغط والتشغيل فورًا</span>
+            <span class="dl-go">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="dl.get">تنزيل</span>
+            </span>
+          </a>
+
+          <a class="dl-item" id="dlFull" href="https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest">
+            <span class="dl-kind" data-i18n="dl.full">الحزمة الكاملة (Full Bundle)</span>
+            <b>FluentPrayerTimes-v2.1.0-full-win-x64.zip</b>
+            <span class="dl-meta" data-i18n="dl.fullSize">~172 ميجابايت · المثبّت + النسخة المحمولة</span>
+            <span class="dl-go">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span data-i18n="dl.get">تنزيل</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="dl-note">
+          <h3 data-i18n="dl.installTitle">متطلبات التشغيل والتحقق</h3>
+          <p data-i18n="dl.installText">يعمل على Windows 10 (1809 فأحدث) وWindows 11 بمعمارية x64، ولا يحتاج لتثبيت .NET أو أي حزم إضافية. التطبيق غير موقّع رقميًا، لذا قد يعرض Windows SmartScreen تنبيهًا في المرة الأولى — اختر «معلومات إضافية» ثم «التشغيل على أي حال».</p>
+          <div class="dl-links-row">
+            <a class="text-link" id="allReleasesLink" href="https://github.com/Star-Dust-0/fluent-prayer-times/releases" rel="noopener" data-i18n="dl.allReleases">جميع الإصدارات والملاحظات على GitHub</a>
+            <a class="text-link" id="checksumsLink" href="https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest" rel="noopener" data-i18n="dl.checksums">ملف التحقق SHA256SUMS.txt</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq">
+    <div class="wrap faq-grid">
+      <div class="sec-head reveal">
+        <p class="eyebrow" data-i18n="faq.eyebrow">أسئلة</p>
+        <h2 data-i18n="faq.title">الأسئلة الشائعة</h2>
+      </div>
+      <div class="faq reveal">
+        <details>
+          <summary data-i18n="faq.q1">هل البرنامج مجاني ومفتوح المصدر؟</summary>
+          <p data-i18n="faq.a1">نعم، البرنامج مجاني بالكامل ومفتوح المصدر برخصة MIT، بدون إعلانات أو تتبع، وجميع ملفاته منشورة على GitHub.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q2">هل يعمل البرنامج بدون اتصال بالإنترنت؟</summary>
+          <p data-i18n="faq.a2">نعم. يحتفظ البرنامج بجدول أسبوع كامل مخزّن محليًا، كما يحتوي على محرك حساب فلكي مدمج (SolarCalc) يحسب المواقيت محليًا بدقة عند انقطاع الإنترنت.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q3">هل أحتاج لتثبيت .NET أو Windows App Runtime؟</summary>
+          <p data-i18n="faq.a3">لا. جميع الإصدارات (المثبّت والمحمولة والكاملة) مجمّعة ذاتيًا (Self-Contained) وتشمل كل ملفات التشغيل المطلوبة.</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q4">كيف أثبّت الويدجت على سطح المكتب خلف النوافذ؟</summary>
+          <p data-i18n="faq.a4">من الإعدادات ← ويدجت سطح المكتب (أو بالضغط بزر الفأرة الأيمن على أي ويدجت) اختر «وضع ظهور الويدجت» ثم «مثبّت على سطح المكتب (خلف النوافذ)».</p>
+        </details>
+        <details>
+          <summary data-i18n="faq.q5">كيف أستقبل التحديثات الجديدة؟</summary>
+          <p data-i18n="faq.a5">يتحقق البرنامج تلقائيًا من إصدارات GitHub ويعرض إشعار تحديث مدمجًا يقوم بتنزيل المثبّت والتحقق من بصمته (SHA-256) وتثبيته بضغطة زر.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="app-icon.png" width="38" height="38" alt="">
+      <div>
+        <b data-i18n="brand">مواقيت الصلاة — Fluent Prayer Times</b>
+        <span data-i18n="foot.tag">مواقيت صلاتك على ويندوز بتصميم أصيل</span>
+      </div>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/Star-Dust-0/fluent-prayer-times" rel="noopener">GitHub</a>
+      <a href="https://github.com/Star-Dust-0/fluent-prayer-times/releases" rel="noopener" data-i18n="foot.releases">الإصدارات</a>
+      <a href="https://github.com/Star-Dust-0/fluent-prayer-times/blob/main/LICENSE" rel="noopener" data-i18n="foot.license">رخصة MIT</a>
+    </div>
+    <p class="foot-credit" data-i18n="foot.credit">صُنع بحب لويندوز · brought to you by Instinct — محمد النجار</p>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lightbox">
+  <div class="lb-frame">
+    <button class="lb-close" id="lbClose" type="button" aria-label="إغلاق">×</button>
+    <img id="lbImg" src="" alt="">
+    <div class="lb-bar">
+      <button class="lb-nav-btn" id="lbPrev" type="button" aria-label="الصورة السابقة">‹</button>
+      <p class="lb-cap" id="lbCap"></p>
+      <button class="lb-nav-btn" id="lbNext" type="button" aria-label="الصورة التالية">›</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

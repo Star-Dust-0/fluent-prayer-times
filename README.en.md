@@ -2,44 +2,39 @@
   <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
 </p>
 
-# 🕌 Fluent Prayer Times `v2.0.1`
+# 🕌 Fluent Prayer Times `v2.1.0`
 ### Prayer times for Windows
 
-**English** · [العربية](README.md) · [v2.0.0 Changelog](release/CHANGELOG-2.0.0.md)
+[🌐 Official Website](https://star-dust-0.github.io/fluent-prayer-times/) · **English** · [العربية](README.md) · [v2.1.0 Changelog](release/CHANGELOG-2.1.0.md)
 
-A lightweight, native Windows 11 (WinUI 3) prayer times app that lives in your notification area, reminds you of Adhan, Iqama, and Azkar, and comes with **8 customizable desktop widgets**. Available in 11 languages, automatically following your Windows display language.
+A lightweight, native Windows 11 (WinUI 3) prayer times app that lives in your notification area, reminds you of Adhan, Iqama, and Azkar via native Windows notifications, and comes with **10 customizable desktop widgets**. Available in 12 languages, automatically following your Windows display language.
 
 *brought to you by app.instinct AI* · Developed by Mohamed Elnaggar
 
 ---
 
-## 🎉 Announcing Fluent Prayer Times 2.0.0
+## 🎉 What's New in v2.1.0
 
-Version **2.0.0** is our biggest release yet, overhauling the app, desktop widgets, and installer:
-
-- **🧩 Brand-New Multi-Widget Engine (8 Desktop Widgets):** Run one or multiple widgets simultaneously with **ActiveAcrylic** translucency, 3 display layers (Always on Top, Normal, **Pinned to Desktop behind windows**), **opacity & scale sliders**, **position lock**, **click-through mode**, **free positioning**, and a quick right-click menu.
-- **🧭 Qibla Direction & Extra Islamic Times:** View Qibla bearing and distance to the Kaaba, plus **Imsak, Duha, Midnight, and Last Third of the Night**.
-- **🎚️ Upgraded Audio & Reminders:** Independent **volume control**, smooth **audio fade-in**, **custom Adhan audio file**, **Pre-Adhan reminder** (5–30 min), and **Friday Surah Al-Kahf reminder**.
-- **📿 Digital Tasbih & Enhanced Azkar:** Filter Azkar by category, copy to clipboard, and count with an interactive **Digital Tasbih** (`33 / 100 / ∞`).
-- **📅 Interactive Hijri Calendar & CSV Export:** Click any day to preview its prayer times and occasions, and export the full month to `CSV`.
-- **⚙️ Flexible Calculation & Locations:** Per-prayer **manual minute offsets**, **Hijri date adjustment (`±2` days)**, **24-hour time format**, and **Saved Favorite Locations** for one-click switching.
-- **📦 Improved Installer & In-App Updater:** Preserves previous install directory, supports per-user install without mandatory UAC, multi-language installer UI, optional startup task, portable-edition detection, and release notes preview.
-- **🛠️ 15+ Core Bug Fixes & Performance Improvements:** Full details in [CHANGELOG-2.0.0.md](release/CHANGELOG-2.0.0.md).
+- **🪟 Deeper Windows Native API Integration:** Native Windows 10/11 App Notifications (`AppNotificationManager`) with a direct **"Stop Audio"** action button, live **Windows System Accent Color sync** (`UISettings`), instant reaction to **wake from sleep, clock/timezone changes, and monitor changes** (`WM_POWERBROADCAST`, `WM_TIMECHANGE`, `WM_DISPLAYCHANGE`), optional **Focus Assist** respect, native `FileOpenPicker` / `FileSavePicker` dialogs, optional **`Ctrl+Alt+P`** global hotkey, and DWM Immersive Dark Mode.
+- **🧩 10 Desktop Widgets & Richer Customization:** Added **Extra Times & Qibla Compass** and **Daily Timeline Strip** widgets, one-click **Widget Presets** (Minimal / Full Desktop / Ramadan), widget backdrop selection (Acrylic / Mica Alt / Solid), optional seconds countdown (`HH:MM:SS`), real inter-prayer progress bar in both the main window and widgets, accent border ring, 8-position snap menu, and multi-monitor `DisplayId` persistence.
+- **⚡ Stability & Performance:** Eliminated per-second brush & `UISettings` allocations, skipped widget snapshot building when widgets are hidden, cached Hijri occasions and offset tables, synced Tasbih with debounced saves, and resolved all compiler warnings (details in [CHANGELOG-2.1.0.md](release/CHANGELOG-2.1.0.md)).
 
 ---
 
-## 🧩 The 8 Desktop Widgets in v2.0
+## 🧩 The 10 Desktop Widgets in v2.1
 
 | Widget | Description |
 |---|---|
-| **1. Enhanced Classic Card** | Next prayer countdown + progress bar + quick Stop Audio button during Adhan |
-| **2. Mini Pill** | Ultra-compact single-line capsule (`Asr • 3:42 PM • 01:15`) |
-| **3. Full Daily Schedule** | All 6 daily prayers in a sleek card with live active-prayer highlight |
+| **1. Enhanced Classic Card** | Next prayer countdown (optional seconds) + real progress bar + city/Hijri line + Stop Audio button |
+| **2. Mini Pill** | Ultra-compact single-line capsule with live inter-prayer progress strip underneath |
+| **3. Full Daily Schedule** | All 6 daily prayers in a sleek card with accent highlight, progress bar, and optional city/Hijri |
 | **4. Solar Arc** | Visual daytime/nighttime arc showing current sun/moon position between Sunrise and Maghrib |
 | **5. Islamic Clock & Hijri Date** | Digital clock + Hijri & Gregorian dates + countdown to the next Islamic occasion |
-| **6. Dhikr & Tasbih Widget** | Rotating dhikr with interactive `+1` Tasbih counter and progress bar |
+| **6. Dhikr & Tasbih Widget** | Rotating dhikr with interactive `+1` Tasbih counter synced live with the main Azkar page |
 | **7. Fasting & Ramadan Widget** | Countdown to Iftar or Imsak with fasting progress bar (Ramadan, Mon/Thu, White Days, Arafah/Ashura) |
-| **8. Slim Edge Dock Bar** | Translucent top bar showing Hijri date, next prayer countdown, and short dhikr (auto-hides in fullscreen) |
+| **8. Slim Edge Dock Bar** | Translucent top bar showing Hijri date, next prayer time & countdown, and short dhikr |
+| **9. Extra Times & Qibla (New)** | Imsak, Duha, Midnight, and Last Third of Night + live rotated Qibla compass & distance to Kaaba |
+| **10. Daily Timeline Strip (New)** | Wide horizontal 6-prayer desktop strip with active highlight, progress bar, and Hijri/Gregorian date |
 
 ---
 
@@ -93,7 +88,7 @@ One of 8 customizable floating desktop widgets.
 </table>
 
 ## 📦 Installation
-1. Download `FluentPrayerTimes-v2.0.1-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
+1. Download `FluentPrayerTimes-v2.0.0-installer-win-x64.exe` from the [Releases](../../releases/latest) page and run it.
 2. If SmartScreen appears, click **More info** then **Run anyway** (the app is not code-signed).
 
 - **Installer**: Modern multi-language installer supporting per-user or all-users installation, optional desktop shortcut, and optional Windows startup.

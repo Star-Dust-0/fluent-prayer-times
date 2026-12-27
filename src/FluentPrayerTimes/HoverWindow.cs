@@ -383,7 +383,7 @@ internal sealed class HoverWindow : Window
 	private void Animate(bool show, int gen, Action? done = null)
 	{
 		_motion?.Stop();
-		if (!new UISettings().AnimationsEnabled || !NativeMotion.TooltipAnimations())
+		if (!WindowsNative.AnimationsEnabled || !NativeMotion.TooltipAnimations())
 		{
 			_root.Opacity = (show ? 1 : 0);
 			((TranslateTransform)_root.RenderTransform).Y = 0.0;

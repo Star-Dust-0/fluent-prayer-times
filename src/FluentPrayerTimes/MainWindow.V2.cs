@@ -15,9 +15,43 @@ public sealed partial class MainWindow
 
 	private static readonly string[] ZOrderTags = { "topmost", "normal", "desktop" };
 
+	private static readonly string[] WidgetBackdropTags = { "acrylic", "micaalt", "solid" };
+
+	private static readonly CultureInfo ArEgCulture = new CultureInfo("ar-EG");
+
 	private void BuildWidgetGallery()
 	{
 		L.Clear(PanelWidgetGallery);
+
+		// Quick presets row
+		PanelWidgetGallery.Children.Add(new TextBlock
+		{
+			Text = L.T("قوالب سريعة للويدجتس"),
+			FontWeight = FontWeights.SemiBold,
+			Margin = new Thickness(0, 4, 0, 2)
+		});
+		StackPanel presetsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6.0 };
+		(string id, string label)[] presets =
+		{
+			("minimal", "الوضع البسيط"),
+			("full", "لوحة متكاملة"),
+			("ramadan", "وضع رمضان")
+		};
+		foreach (var (pid, plabel) in presets)
+		{
+			string targetPreset = pid;
+			Button b = new Button { Content = L.T(plabel), FontSize = 12.0, Padding = new Thickness(10, 4, 10, 4) };
+			ControlIds.Set(b, "WidgetPreset_" + targetPreset);
+			b.Click += delegate
+			{
+				_widgets.ApplyPreset(targetPreset);
+				SyncWidgetToggle();
+				BuildWidgetGallery();
+			};
+			presetsRow.Children.Add(b);
+		}
+		PanelWidgetGallery.Children.Add(presetsRow);
+
 		PanelWidgetGallery.Children.Add(new TextBlock
 		{
 			Text = L.T("معرض الويدجتس (يمكن تفعيل أكثر من ويدجت)"),
@@ -59,6 +93,30 @@ public sealed partial class MainWindow
 			row.Children.Add(tgl);
 			PanelWidgetGallery.Children.Add(row);
 		}
+
+		// Widget backdrop material
+		PanelWidgetGallery.Children.Add(new TextBlock
+		{
+			Text = L.T("خلفية الويدجت"),
+			FontWeight = FontWeights.SemiBold,
+			Margin = new Thickness(0, 8, 0, 0)
+		});
+		ComboBox cmbBackdrop = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+		cmbBackdrop.Items.Add(L.T("Acrylic شفاف مموّه"));
+		cmbBackdrop.Items.Add(L.T("Mica Alt متناغم مع الخلفية"));
+		cmbBackdrop.Items.Add(L.T("بطاقة معتمة أنيقة"));
+		cmbBackdrop.SelectedIndex = Math.Max(0, Array.IndexOf(WidgetBackdropTags, _s.WidgetBackdrop));
+		ControlIds.Set(cmbBackdrop, "WidgetBackdropCombo");
+		cmbBackdrop.SelectionChanged += delegate
+		{
+			if (!_loading && cmbBackdrop.SelectedIndex >= 0 && cmbBackdrop.SelectedIndex < WidgetBackdropTags.Length)
+			{
+				_s.WidgetBackdrop = WidgetBackdropTags[cmbBackdrop.SelectedIndex];
+				_s.Save();
+				_widgets.ApplyAppearance();
+			}
+		};
+		PanelWidgetGallery.Children.Add(cmbBackdrop);
 
 		// Z-order mode
 		PanelWidgetGallery.Children.Add(new TextBlock
@@ -127,43 +185,36 @@ public sealed partial class MainWindow
 		};
 		PanelWidgetGallery.Children.Add(sldScale);
 
-		// Lock, Click-Through, Free Position
-		ToggleSwitch tglLock = new ToggleSwitch
+		// Rich display options
+		ToggleSwitch MakeToggle(string headerAr, bool initial, Action<bool> onChanged)
 		{
-			Header = L.T("قفل مكان الويدجت"),
-			IsOn = _s.WidgetLocked,
-			OnContent = L.T("مفعّل"),
-			OffContent = L.T("متوقف")
-		};
-		tglLock.Toggled += delegate
-		{
-			if (!_loading) { _s.WidgetLocked = tglLock.IsOn; _s.Save(); }
-		};
-		ToggleSwitch tglClickThrough = new ToggleSwitch
-		{
-			Header = L.T("تجاهل نقرات الماوس (Click-Through)"),
-			IsOn = _s.WidgetClickThrough,
-			OnContent = L.T("مفعّل"),
-			OffContent = L.T("متوقف")
-		};
-		tglClickThrough.Toggled += delegate
-		{
-			if (!_loading) { _s.WidgetClickThrough = tglClickThrough.IsOn; _s.Save(); _widgets.ApplyAppearance(); }
-		};
-		ToggleSwitch tglFree = new ToggleSwitch
-		{
-			Header = L.T("تحريك حر (بدون التصاق تلقائي)"),
-			IsOn = _s.WidgetFreePosition,
-			OnContent = L.T("مفعّل"),
-			OffContent = L.T("متوقف")
-		};
-		tglFree.Toggled += delegate
-		{
-			if (!_loading) { _s.WidgetFreePosition = tglFree.IsOn; _s.Save(); }
-		};
-		PanelWidgetGallery.Children.Add(tglLock);
-		PanelWidgetGallery.Children.Add(tglClickThrough);
-		PanelWidgetGallery.Children.Add(tglFree);
+			ToggleSwitch t = new ToggleSwitch
+			{
+				Header = L.T(headerAr),
+				IsOn = initial,
+				OnContent = L.T("مفعّل"),
+				OffContent = L.T("متوقف")
+			};
+			t.Toggled += delegate
+			{
+				if (!_loading) onChanged(t.IsOn);
+			};
+			return t;
+		}
+
+		PanelWidgetGallery.Children.Add(MakeToggle("عرض الثواني في العدّاد", _s.WidgetShowSeconds, v => { _s.WidgetShowSeconds = v; _s.Save(); Tick(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("عرض شريط التقدم في الويدجتس", _s.WidgetShowProgress, v => { _s.WidgetShowProgress = v; _s.Save(); _widgets.ApplyAppearance(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("عرض المدينة والتاريخ الهجري في الويدجت", _s.WidgetShowMeta, v => { _s.WidgetShowMeta = v; _s.Save(); _widgets.ApplyAppearance(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("إطار بلون السمة حول الويدجت", _s.WidgetAccentBorder, v => { _s.WidgetAccentBorder = v; _s.Save(); _widgets.ApplyAppearance(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("إخفاء تلقائي عند ملء الشاشة", _s.WidgetHideFullscreen, v => { _s.WidgetHideFullscreen = v; _s.Save(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("قفل مكان الويدجت", _s.WidgetLocked, v => { _s.WidgetLocked = v; _s.Save(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("تجاهل نقرات الماوس (Click-Through)", _s.WidgetClickThrough, v => { _s.WidgetClickThrough = v; _s.Save(); _widgets.ApplyAppearance(); }));
+		PanelWidgetGallery.Children.Add(MakeToggle("تحريك حر (بدون التصاق تلقائي)", _s.WidgetFreePosition, v => { _s.WidgetFreePosition = v; _s.Save(); }));
+
+		Button btnResetPos = new Button { Content = L.T("إعادة ضبط مواقع الويدجتس"), Margin = new Thickness(0, 4, 0, 0) };
+		ControlIds.Set(btnResetPos, "WidgetResetPositions");
+		btnResetPos.Click += delegate { _widgets.ResetPositions(); };
+		PanelWidgetGallery.Children.Add(btnResetPos);
 	}
 
 	private void AppendV2CalculationControls()
@@ -221,7 +272,7 @@ public sealed partial class MainWindow
 				_s.HijriOffset = (int)Math.Clamp(Math.Round(e.NewValue), -2, 2);
 				_s.Save();
 				L.Clear(PanelCalendar);
-				PanelCalendar.Children.Add(new CalendarPage(_s));
+				PanelCalendar.Children.Add(new CalendarPage(_s, _hwnd));
 				if (_res != null) ShowDatesAndCity(_res);
 			}
 		};
@@ -251,6 +302,7 @@ public sealed partial class MainWindow
 				{
 					_s.PrayerOffsets[idx] = (int)Math.Clamp(Math.Round(e.NewValue), -60, 60);
 					_s.Save();
+					InvalidateOffsetCache();
 					RefreshDisplayedTimes();
 				}
 			};
@@ -341,12 +393,58 @@ public sealed partial class MainWindow
 		};
 		PanelSounds.Children.Add(tglKahf);
 
-		// Custom audio file path (optional)
+		// Windows Focus Assist awareness
+		ToggleSwitch tglFocus = new ToggleSwitch
+		{
+			Header = L.T("احترام وضع عدم الإزعاج وملء الشاشة في ويندوز"),
+			IsOn = _s.RespectFocusAssist,
+			OnContent = L.T("مفعّل"),
+			OffContent = L.T("متوقف")
+		};
+		tglFocus.Toggled += delegate
+		{
+			if (!_loading) { _s.RespectFocusAssist = tglFocus.IsOn; _s.Save(); }
+		};
+		PanelSounds.Children.Add(tglFocus);
+
+		// Global Windows Hotkey (Ctrl+Alt+P)
+		ToggleSwitch tglHotkey = new ToggleSwitch
+		{
+			Header = L.T("اختصار فتح سريع من أي مكان (Ctrl+Alt+P)"),
+			IsOn = _s.GlobalHotkeyEnabled,
+			OnContent = L.T("مفعّل"),
+			OffContent = L.T("متوقف")
+		};
+		tglHotkey.Toggled += delegate
+		{
+			if (!_loading)
+			{
+				_s.GlobalHotkeyEnabled = tglHotkey.IsOn;
+				_s.Save();
+				_tray?.SetGlobalHotkey(_s.GlobalHotkeyEnabled);
+			}
+		};
+		PanelSounds.Children.Add(tglHotkey);
+
+		// Custom Adhan audio file with Native Windows FileOpenPicker
 		TextBox txtCustomAdhan = new TextBox
 		{
 			Header = L.T("مسار ملف أذان مخصص (اختياري)"),
 			PlaceholderText = @"C:\path\to\adhan.mp3",
 			Text = _s.CustomAdhanPath
+		};
+		StackPanel adhanBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8.0 };
+		Button btnBrowseAdhan = new Button { Content = L.T("استعراض…") };
+		btnBrowseAdhan.Click += async delegate
+		{
+			string? picked = await WindowsNative.PickAudioFileAsync(_hwnd);
+			if (!string.IsNullOrEmpty(picked))
+			{
+				txtCustomAdhan.Text = picked;
+				_s.CustomAdhanPath = picked;
+				_s.AdhanSound = "custom";
+				_s.Save();
+			}
 		};
 		Button btnSaveAudio = new Button { Content = L.T("حفظ المسار") };
 		btnSaveAudio.Click += delegate
@@ -355,8 +453,42 @@ public sealed partial class MainWindow
 			if (!string.IsNullOrEmpty(_s.CustomAdhanPath)) _s.AdhanSound = "custom";
 			_s.Save();
 		};
+		adhanBtns.Children.Add(btnBrowseAdhan);
+		adhanBtns.Children.Add(btnSaveAudio);
 		PanelSounds.Children.Add(txtCustomAdhan);
-		PanelSounds.Children.Add(btnSaveAudio);
+		PanelSounds.Children.Add(adhanBtns);
+
+		// Custom Iqama audio file with Native Windows FileOpenPicker
+		TextBox txtCustomIqama = new TextBox
+		{
+			Header = L.T("مسار ملف إقامة مخصص (اختياري)"),
+			PlaceholderText = @"C:\path\to\iqama.mp3",
+			Text = _s.CustomIqamaPath
+		};
+		StackPanel iqamaBtns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8.0 };
+		Button btnBrowseIqama = new Button { Content = L.T("استعراض…") };
+		btnBrowseIqama.Click += async delegate
+		{
+			string? picked = await WindowsNative.PickAudioFileAsync(_hwnd);
+			if (!string.IsNullOrEmpty(picked))
+			{
+				txtCustomIqama.Text = picked;
+				_s.CustomIqamaPath = picked;
+				_s.IqamaSound = "custom";
+				_s.Save();
+			}
+		};
+		Button btnSaveIqama = new Button { Content = L.T("حفظ المسار") };
+		btnSaveIqama.Click += delegate
+		{
+			_s.CustomIqamaPath = txtCustomIqama.Text.Trim().Trim('"');
+			if (!string.IsNullOrEmpty(_s.CustomIqamaPath)) _s.IqamaSound = "custom";
+			_s.Save();
+		};
+		iqamaBtns.Children.Add(btnBrowseIqama);
+		iqamaBtns.Children.Add(btnSaveIqama);
+		PanelSounds.Children.Add(txtCustomIqama);
+		PanelSounds.Children.Add(iqamaBtns);
 	}
 
 	private void RefreshSavedLocationsUi()
@@ -448,14 +580,15 @@ public sealed partial class MainWindow
 
 	private void RefreshDisplayedTimes()
 	{
+		InvalidateOffsetCache();
 		if (_res?.Today != null)
 		{
-			var adj = Times.ApplyOffsets(_res.Today.T, _s);
+			var adj = GetAdjustedToday(_res.Today.T);
 			for (int i = 0; i < 6; i++)
 			{
 				_rowTime[i].Text = Times.FormatTime(adj[Times.Keys[i]], _s.Use24HourFormat);
 			}
-			var tomAdj = _res.Tomorrow != null ? Times.ApplyOffsets(_res.Tomorrow.T, _s) : null;
+			var tomAdj = _res.Tomorrow != null ? GetAdjustedTomorrow(_res.Tomorrow.T) : null;
 			UpdateExtrasUi(Times.Now(_s.TzParam ?? _s.Location.Tz), adj, tomAdj);
 		}
 		_hl = -2;
@@ -504,7 +637,8 @@ public sealed partial class MainWindow
 
 	private WidgetSnapshot BuildWidgetSnapshot(
 		string name, string time, string count, string header, Color? color, bool msg, string unit,
-		DateTime now, Dictionary<string, string>? today, Dictionary<string, string>? tomorrow, int activeIdx, double progress)
+		DateTime now, Dictionary<string, string>? today, Dictionary<string, string>? tomorrow, int activeIdx, double progress,
+		string countWithSeconds = "")
 	{
 		string hijri = "";
 		if (_res?.Today != null)
@@ -517,16 +651,21 @@ public sealed partial class MainWindow
 			}
 		}
 		string greg = L.IsArabic
-			? now.ToString("dddd d MMMM yyyy", new CultureInfo("ar-EG"))
+			? now.ToString("dddd d MMMM yyyy", ArEgCulture)
 			: $"{HijriUtil.Days[(int)now.DayOfWeek]} {now.Day} {HijriUtil.GMonths[now.Month - 1]} {now.Year}";
 		var (solarProg, isDay) = IslamicCalc.SolarProgress(now, today);
 		var fasting = IslamicCalc.GetFastingInfo(now, today, tomorrow, _s.HijriOffset);
 		var occasion = IslamicCalc.NextOccasion(now, _s.HijriOffset);
+		var extras = IslamicCalc.ComputeExtraTimes(now, today, tomorrow);
+		double qAngle = IslamicCalc.QiblaAngle(_s.Location.Lat, _s.Location.Lon);
+		double qDist = IslamicCalc.DistanceToKaabaKm(_s.Location.Lat, _s.Location.Lon);
+		string qDir = L.T(IslamicCalc.CardinalKey(qAngle));
 
 		return new WidgetSnapshot(
 			name, time, count, header, color, msg, unit,
 			progress, now, hijri, greg, _s.Location.Display,
 			today, activeIdx, _s.Use24HourFormat, Sounds.Playing,
-			fasting, occasion, solarProg, isDay);
+			fasting, occasion, solarProg, isDay,
+			countWithSeconds, extras, qAngle, qDir, qDist);
 	}
 }

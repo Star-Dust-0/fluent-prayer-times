@@ -60,4 +60,16 @@ internal static class WindowChrome
 		{
 		}
 	}
+
+	public static void SetDarkMode(nint hwnd, bool dark)
+	{
+		try
+		{
+			int val = dark ? 1 : 0;
+			DwmSetWindowAttribute(hwnd, 20, ref val, 4);
+		}
+		catch
+		{
+		}
+	}
 }
