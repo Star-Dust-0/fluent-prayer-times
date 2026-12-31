@@ -395,6 +395,9 @@ internal static class Strings
 		["تحديث جديد متاح"] = new string[10] { "New update available", "Nouvelle mise à jour disponible", "Neues Update verfügbar", "Nueva actualización disponible", "Yeni güncelleme mevcut", "نئی اپ ڈیٹ دستیاب ہے", "Pembaruan baru tersedia", "Доступно новое обновление", "Nova atualização disponível", "به\u200cروزرسانی جدید موجود است" },
 		[" جاهز للتنزيل"] = new string[10] { " is ready to download", " est prête à être téléchargée", " steht zum Download bereit", " está lista para descargar", " indirilmeye hazır", " ڈاؤن لوڈ کے لیے تیار ہے", " siap diunduh", " готова к загрузке", " está pronta para download", " آماده دانلود است" },
 		["تحميل"] = new string[10] { "Download", "Télécharger", "Herunterladen", "Descargar", "İndir", "ڈاؤن لوڈ", "Unduh", "Скачать", "Baixar", "دانلود" },
-		["لاحق\u064bا"] = new string[10] { "Later", "Plus tard", "Später", "Más tarde", "Sonra", "بعد میں", "Nanti", "Позже", "Mais tarde", "بعدا\u064b" }
+		["لاحق\u064bا"] = new string[10] { "Later", "Plus tard", "Später", "Más tarde", "Sonra", "بعد میں", "Nanti", "Позже", "Mais tarde", "بعدا\u064b" },
+		["متبقي :"] = new string[10] { "Left:", "Reste :", "Noch:", "Falta:", "Kalan:", "باقی :", "Sisa:", "Ост.:", "Falta:", "باقیمانده :" },
+		["د"] = new string[10] { "m", "min", "Min", "min", "dk", "من", "mnt", "мин", "min", "د" },
+		["للإقامة"] = new string[10] { "to Iqama", "avant Iqama", "bis Iqama", "para Iqama", "Kamete", "اقامت تک", "ke Iqamah", "до икамы", "p/ Iqama", "تا اقامه" }
 	};
 }

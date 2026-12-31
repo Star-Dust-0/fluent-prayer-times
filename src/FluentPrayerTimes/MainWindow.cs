@@ -1719,7 +1719,7 @@ public sealed partial class MainWindow : Window
 		int activeIdx = d.Tomorrow ? -1 : d.Idx;
 		if (_widgets.AnyVisible)
 		{
-			var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, effectiveToday, effectiveTomorrow, activeIdx, progress, countWithSeconds);
+			var snap = BuildWidgetSnapshot(text, text2, text4, text3, color, msg, unit, nowCity, effectiveToday, effectiveTomorrow, activeIdx, progress, countWithSeconds, d.Phase);
 			_widgets.Update(snap);
 		}
 		SetHover(title, text4, unit, text + " " + text2 + "  -  " + _s.Location.Display, color, msg);
