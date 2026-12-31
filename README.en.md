@@ -2,16 +2,21 @@
   <img src="docs/app-icon.png" alt="Fluent Prayer Times" width="192" height="192">
 </p>
 
-# 🕌 Fluent Prayer Times `v2.1.0`
+# 🕌 Fluent Prayer Times `v2.1.1`
 ### Prayer times for Windows
 
-[🌐 Official Website](https://star-dust-0.github.io/fluent-prayer-times/) · **English** · [العربية](README.md) · [v2.1.0 Changelog](release/CHANGELOG-2.1.0.md)
+[🌐 Official Website](https://star-dust-0.github.io/fluent-prayer-times/) · **English** · [العربية](README.md) · [v2.1.1 Changelog](release/CHANGELOG-2.1.1.md)
 
 A lightweight, native Windows 11 (WinUI 3) prayer times app that lives in your notification area, reminds you of Adhan, Iqama, and Azkar via native Windows notifications, and comes with **10 customizable desktop widgets**. Available in 12 languages, automatically following your Windows display language.
 
 *brought to you by app.instinct AI* · Developed by Mohamed Elnaggar
 
 ---
+
+## 🛠️ Hotfix v2.1.1
+
+- **No more Windows Control Center media card:** Replaced `MediaPlayer` with native `Windows.Media.Audio.AudioGraph` (`AudioRenderCategory.Alerts`) so prayer audio alerts never register with SMTC or appear with a GUID title in Windows 11 Quick Settings.
+- **Balanced Classic Widget alert layout & prayer row alignment:** Hidden the progress bar during "Time for the adhan" / "Time for the iqama", anchored the top prayer row and bottom city/Hijri row in fixed positions with the message centered between them, and matched prayer time typography to the prayer name aligned to the start and end edges of the progress bar (see [CHANGELOG-2.1.1.md](release/CHANGELOG-2.1.1.md)).
 
 ## 🎉 What's New in v2.1.0
 
