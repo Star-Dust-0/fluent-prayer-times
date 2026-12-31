@@ -1,24 +1,24 @@
 {
-  "tag": "v2.1.0",
-  "version": "2.1.0",
-  "releaseUrl": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/tag/v2.1.0",
-  "publishedAt": "2026-12-27T20:52:11Z",
-  "publishedAr": "نُشر في 27 ديسمبر 2026",
-  "publishedEn": "Published 27 December 2026",
+  "tag": "v2.1.1",
+  "version": "2.1.1",
+  "releaseUrl": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/tag/v2.1.1",
+  "publishedAt": "2026-12-31T13:35:04Z",
+  "publishedAr": "نُشر في 31 ديسمبر 2026",
+  "publishedEn": "Published 31 December 2026",
   "installer": {
-    "name": "FluentPrayerTimes-v2.1.0-installer-win-x64.exe",
-    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.0/FluentPrayerTimes-v2.1.0-installer-win-x64.exe",
+    "name": "FluentPrayerTimes-v2.1.1-installer-win-x64.exe",
+    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.1/FluentPrayerTimes-v2.1.1-installer-win-x64.exe",
     "sizeMb": "69.9"
   },
   "portable": {
-    "name": "FluentPrayerTimes-v2.1.0-portable-win-x64.zip",
-    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.0/FluentPrayerTimes-v2.1.0-portable-win-x64.zip",
+    "name": "FluentPrayerTimes-v2.1.1-portable-win-x64.zip",
+    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.1/FluentPrayerTimes-v2.1.1-portable-win-x64.zip",
     "sizeMb": "102.2"
   },
   "full": {
-    "name": "FluentPrayerTimes-v2.1.0-full-win-x64.zip",
-    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.0/FluentPrayerTimes-v2.1.0-full-win-x64.zip",
+    "name": "FluentPrayerTimes-v2.1.1-full-win-x64.zip",
+    "url": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.1/FluentPrayerTimes-v2.1.1-full-win-x64.zip",
     "sizeMb": "171.6"
   },
-  "checksumsUrl": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.0/SHA256SUMS.txt"
+  "checksumsUrl": "https://github.com/Star-Dust-0/fluent-prayer-times/releases/download/v2.1.1/SHA256SUMS.txt"
 }
