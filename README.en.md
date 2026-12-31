@@ -17,6 +17,8 @@ A lightweight, native Windows 11 (WinUI 3) prayer times app that lives in your n
 
 - **No more Windows Control Center media card:** Replaced `MediaPlayer` with native `Windows.Media.Audio.AudioGraph` (`AudioRenderCategory.Alerts`) so prayer audio alerts never register with SMTC or appear with a GUID title in Windows 11 Quick Settings.
 - **Balanced Classic Widget alert layout & prayer row alignment:** Hidden the progress bar during "Time for the adhan" / "Time for the iqama", anchored the top prayer row and bottom city/Hijri row in fixed positions with the message centered between them, and matched prayer time typography to the prayer name aligned to the start and end edges of the progress bar (see [CHANGELOG-2.1.1.md](release/CHANGELOG-2.1.1.md)).
+- **Clearer widget countdown labels & BiDi fixes:** All secondary widgets now show `"Left: 4 m to Iqama"` (`متبقي : 4 د للإقامة`) and `"Left: HH:MM"` (`متبقي : 01:57`) instead of bare numbers, with proper RTL/LTR BiDi isolation for times and the Tasbih counter.
+- **Dynamic Azkar widget height:** Automatically sizes the Azkar widget window to fit the exact number of lines of the current dhikr without extra empty space at the bottom.
 
 ## 🎉 What's New in v2.1.0
 

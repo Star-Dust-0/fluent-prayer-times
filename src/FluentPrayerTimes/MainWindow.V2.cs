@@ -638,7 +638,7 @@ public sealed partial class MainWindow
 	private WidgetSnapshot BuildWidgetSnapshot(
 		string name, string time, string count, string header, Color? color, bool msg, string unit,
 		DateTime now, Dictionary<string, string>? today, Dictionary<string, string>? tomorrow, int activeIdx, double progress,
-		string countWithSeconds = "")
+		string countWithSeconds = "", Times.Phase phase = Times.Phase.Next)
 	{
 		string hijri = "";
 		if (_res?.Today != null)
@@ -666,6 +666,6 @@ public sealed partial class MainWindow
 			progress, now, hijri, greg, _s.Location.Display,
 			today, activeIdx, _s.Use24HourFormat, Sounds.Playing,
 			fasting, occasion, solarProg, isDay,
-			countWithSeconds, extras, qAngle, qDir, qDist);
+			countWithSeconds, extras, qAngle, qDir, qDist, phase);
 	}
 }

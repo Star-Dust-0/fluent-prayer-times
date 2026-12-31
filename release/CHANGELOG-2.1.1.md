@@ -18,6 +18,12 @@ A hotfix release addressing two issues reported after 2.1.0:
 - **تحسين تنسيق ومحاذاة سطر الصلاة في الويدجيت الكلاسيكية:**
   - توحيد حجم الخط والوزن واللون الأساسي بين وقت الصلاة (`TxtTime`) واسم الصلاة (`TxtName`)، مع محاذاة اسم الصلاة لبداية شريط التقدم وموعد الصلاة لنهايته (RTL/LTR).
   - Matched prayer time (`TxtTime`) font size, weight, and primary color to the prayer name (`TxtName`), aligning the prayer name with the start edge and prayer time with the end edge of the progress bar (RTL/LTR).
+- **توضيح صياغة العدّاد واتجاه النصوص في جميع الويدجتس:**
+  - عرض «متبقي : 4 د للإقامة» أثناء عدّاد الإقامة (أو «متبقي : 04:15 للإقامة» مع الثواني) و«متبقي : 01:57» قبل الأذان في ويدجتس الكبسولة، الجدول، قوس الشمس، الخط الزمني، والشريط العلوي، مع ضبط عزل اتجاه الأوقات (BiDi) وعداد التسبيح (`3 / 33`).
+  - Displayed clear localized countdown labels across pill, schedule, solar, timeline, and edgebar widgets (e.g., `"Left: 4 m to Iqama"` / `"متبقي : 4 د للإقامة"` and `"Left: 01:57"` / `"متبقي : 01:57"`), with proper RTL/LTR BiDi isolation for times and the Tasbih counter (`3 / 33`).
+- **ضبط ارتفاع ويدجت الأذكار ديناميكيًا:**
+  - إعادة حساب وتحديث ارتفاع ويدجت الأذكار تلقائيًا على قدر عدد سطور الذكر المعروض وإظهار أو إخفاء شريط التسبيح دون أي فراغ زائد أسفل النافذة.
+  - Dynamically resized the Azkar widget window height to match the exact line count of the displayed dhikr (and Tasbih progress bar visibility), eliminating excess empty bottom space.
 
 Prayer calculation formulas and Wathkkir rounding are unchanged.
 

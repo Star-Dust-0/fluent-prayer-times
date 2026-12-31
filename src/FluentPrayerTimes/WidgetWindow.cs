@@ -24,13 +24,13 @@ public sealed partial class WidgetWindow : Window
 	public static readonly (string Id, string NameAr, int Width, int Height, int DefaultSnap)[] Styles =
 	{
 		("classic", "البطاقة الكلاسيكية المطوّرة", 192, 126, 2),
-		("pill", "الكبسولة المصغّرة", 264, 52, 7),
-		("schedule", "جدول اليوم الكامل", 228, 274, 4),
-		("solar", "قوس الشمس", 256, 156, 0),
+		("pill", "الكبسولة المصغّرة", 310, 52, 7),
+		("schedule", "جدول اليوم الكامل", 248, 274, 4),
+		("solar", "قوس الشمس", 264, 156, 0),
 		("clock", "الساعة والتاريخ الهجري", 244, 144, 1),
-		("azkar", "ويدجت الأذكار والسبحة", 268, 166, 5),
+		("azkar", "ويدجت الأذكار والسبحة", 268, 128, 5),
 		("fasting", "ويدجت الصيام ورمضان", 248, 146, 3),
-		("edgebar", "الشريط العلوي النحيف", 520, 38, 1),
+		("edgebar", "الشريط العلوي النحيف", 580, 38, 1),
 		("extras", "الأوقات الإضافية والقبلة", 264, 174, 6),
 		("timeline", "الخط الزمني لليوم", 520, 96, 6)
 	};
@@ -110,9 +110,11 @@ public sealed partial class WidgetWindow : Window
 	private TextBlock? _clockTime;
 	private TextBlock? _clockHijri;
 	private TextBlock? _clockOccasion;
+	private StackPanel? _azkarRoot;
 	private TextBlock? _azkarText;
 	private TextBlock? _azkarCount;
 	private ProgressBar? _azkarBar;
+	private double _azkarDynamicDipH;
 	private Dhikr _widgetDhikr = AzkarData.RandomShort();
 	private int _azkarTickCounter;
 	private TextBlock? _fastBadge;
@@ -171,6 +173,7 @@ public sealed partial class WidgetWindow : Window
 		_style = Array.Exists(Styles, x => x.Id == style) ? style : "classic";
 		InitializeComponent();
 		Closed += (_, _) => L.Unregister(Content);
+		Surface.Loaded += (_, _) => { if (_style == "azkar") UpdateAzkarDynamicHeight(); };
 		Surface.PointerPressed += Surface_PointerPressed;
 		Surface.PointerMoved += Surface_PointerMoved;
 		Surface.PointerReleased += Surface_PointerReleased;
@@ -356,11 +359,11 @@ public sealed partial class WidgetWindow : Window
 			case "pill":
 			{
 				StackPanel root = new StackPanel { Spacing = 3.0, VerticalAlignment = VerticalAlignment.Center };
-				Grid g = new Grid { ColumnSpacing = 10.0, VerticalAlignment = VerticalAlignment.Center };
+				Grid g = new Grid { ColumnSpacing = 8.0, VerticalAlignment = VerticalAlignment.Center };
 				g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 				g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-				_pillText = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-				_pillCount = HijriUtil.Themed(new TextBlock { FontSize = 15.5, FontWeight = FontWeights.Bold, FlowDirection = FlowDirection.LeftToRight, VerticalAlignment = VerticalAlignment.Center }, "AccentTextFillColorPrimaryBrush");
+				_pillText = new TextBlock { FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+				_pillCount = HijriUtil.Themed(new TextBlock { FontSize = 13.0, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }, "AccentTextFillColorPrimaryBrush");
 				Grid.SetColumn(_pillText, 0);
 				Grid.SetColumn(_pillCount, 1);
 				g.Children.Add(_pillText);
@@ -374,7 +377,7 @@ public sealed partial class WidgetWindow : Window
 			case "schedule":
 			{
 				StackPanel root = new StackPanel { Spacing = 3.0 };
-				_schedCount = HijriUtil.Themed(new TextBlock { FontSize = 17.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 2) }, "AccentTextFillColorPrimaryBrush");
+				_schedCount = HijriUtil.Themed(new TextBlock { FontSize = 14.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 0, 2) }, "AccentTextFillColorPrimaryBrush");
 				_schedBar = new ProgressBar { Minimum = 0.0, Maximum = 100.0, Value = 0.0, Height = 3.0, Margin = new Thickness(4, 0, 4, 3) };
 				root.Children.Add(_schedCount);
 				root.Children.Add(_schedBar);
@@ -421,8 +424,8 @@ public sealed partial class WidgetWindow : Window
 				_solarCanvas.Children.Add(horizon);
 				_solarCanvas.Children.Add(arc);
 				_solarCanvas.Children.Add(_solarDot);
-				_solarTitle = new TextBlock { FontSize = 14.0, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
-				_solarSub = HijriUtil.Sec(new TextBlock { FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, FlowDirection = FlowDirection.LeftToRight });
+				_solarTitle = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+				_solarSub = HijriUtil.Sec(new TextBlock { FontSize = 11.5, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
 				root.Children.Add(_solarCanvas);
 				root.Children.Add(_solarTitle);
 				root.Children.Add(_solarSub);
@@ -444,13 +447,14 @@ public sealed partial class WidgetWindow : Window
 			case "azkar":
 			{
 				StackPanel root = new StackPanel { Spacing = 6.0 };
-				_azkarText = new TextBlock { FontSize = 14.0, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis };
+				_azkarRoot = root;
+				_azkarText = new TextBlock { FontSize = 14.0, LineHeight = 20.0, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxLines = 6, TextTrimming = TextTrimming.CharacterEllipsis };
 				_azkarBar = new ProgressBar { Minimum = 0.0, Maximum = Math.Max(1, _s.TasbihTarget), Value = _s.TasbihCount, Height = 3.0 };
 				Grid controls = new Grid { ColumnSpacing = 6.0 };
 				controls.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 				controls.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 				controls.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-				_azkarCount = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+				_azkarCount = new TextBlock { FontSize = 13.0, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left };
 				Button btnTasbih = new Button { Content = "+1", Padding = new Thickness(10, 2, 10, 2), FontSize = 12.0 };
 				btnTasbih.Click += delegate
 				{
@@ -642,6 +646,73 @@ public sealed partial class WidgetWindow : Window
 			_azkarCount.Text = _s.TasbihCount.ToString();
 			_azkarBar.Visibility = Visibility.Collapsed;
 		}
+		UpdateAzkarDynamicHeight();
+	}
+
+	private double ComputeAzkarDipHeight()
+	{
+		double scale = Math.Clamp(_s.WidgetScale, 0.8, 1.35);
+		double winDipW = 268.0 * scale;
+		double contentDipW = Math.Max(140.0, winDipW - 20.0);
+		double bodyH = 0.0;
+		if (_azkarRoot != null)
+		{
+			try
+			{
+				_azkarRoot.Measure(new Size(contentDipW, double.PositiveInfinity));
+				bodyH = _azkarRoot.DesiredSize.Height;
+			}
+			catch { }
+		}
+		if (bodyH < 24.0)
+		{
+			int baseChars = 0;
+			foreach (char ch in _widgetDhikr.Text)
+			{
+				if (ch < '\u064B' || ch > '\u065F') baseChars++;
+			}
+			int charsPerLine = Math.Max(16, (int)(contentDipW / 7.2));
+			int lines = Math.Clamp((int)Math.Ceiling((double)Math.Max(1, baseChars) / charsPerLine), 1, 6);
+			bodyH = lines * 20.0 + (_s.TasbihTarget > 0 ? 9.0 : 0.0) + 34.0;
+		}
+		return Math.Clamp(Math.Ceiling(20.0 + 22.0 + bodyH + 4.0), 96.0, 260.0);
+	}
+
+	private void UpdateAzkarDynamicHeight()
+	{
+		if (_style != "azkar" || _hwnd == 0) return;
+		double newDipH = ComputeAzkarDipHeight();
+		if (Math.Abs(_azkarDynamicDipH - newDipH) <= 1.0) return;
+		_azkarDynamicDipH = newDipH;
+		double dpi = Math.Max(1.0, (double)GetDpiForWindow(_hwnd) / 96.0);
+		double scale = Math.Clamp(_s.WidgetScale, 0.8, 1.35);
+		int width = (int)Math.Round(268.0 * scale * dpi);
+		int height = (int)Math.Round(newDipH * dpi);
+		try
+		{
+			base.AppWindow.Resize(new SizeInt32(width, height));
+			if (_s.WidgetPositions.TryGetValue(_style, out var place))
+			{
+				if (_s.WidgetFreePosition && place.RelX >= 0.0 && place.RelY >= 0.0)
+				{
+					RectInt32 workArea = ResolveWorkArea(place.DisplayId);
+					PointInt32 pos = base.AppWindow.Position;
+					int x = Math.Clamp(pos.X, workArea.X, Math.Max(workArea.X, workArea.X + workArea.Width - width));
+					int y = Math.Clamp(pos.Y, workArea.Y, Math.Max(workArea.Y, workArea.Y + workArea.Height - height));
+					base.AppWindow.Move(new PointInt32(x, y));
+				}
+				else
+				{
+					ApplySnap(Math.Clamp(place.Snap, 0, 7), place.DisplayId);
+				}
+			}
+			else
+			{
+				var spec = Array.Find(Styles, x => x.Id == _style);
+				ApplySnap(spec.DefaultSnap, 0);
+			}
+		}
+		catch { }
 	}
 
 	public void RefreshTheme()
@@ -815,7 +886,17 @@ public sealed partial class WidgetWindow : Window
 		if (_style == "classic" && _s.WidgetShowMeta) baseH += 16;
 		if (_style == "schedule" && _s.WidgetShowMeta) baseH += 16;
 		int width = (int)(baseW * scale * dpi);
-		int height = (int)(baseH * scale * dpi);
+		int height;
+		if (_style == "azkar")
+		{
+			double dipH = ComputeAzkarDipHeight();
+			_azkarDynamicDipH = dipH;
+			height = (int)Math.Round(dipH * dpi);
+		}
+		else
+		{
+			height = (int)(baseH * scale * dpi);
+		}
 		base.AppWindow.Resize(new SizeInt32(width, height));
 
 		if (_s.WidgetPositions.TryGetValue(_style, out var place))
@@ -989,6 +1070,23 @@ public sealed partial class WidgetWindow : Window
 		return snap.Count;
 	}
 
+	private static string Ltr(string s) => string.IsNullOrEmpty(s) ? s : $"\u2066{s}\u2069";
+
+	private string FormatRemaining(WidgetSnapshot snap)
+	{
+		if (snap.IsMessage) return snap.Count;
+		string raw = DisplayCount(snap);
+		if (string.IsNullOrEmpty(raw) || raw == "--:--") return raw;
+		if (snap.Phase == Times.Phase.Iqama)
+		{
+			bool showingSeconds = _s.WidgetShowSeconds && !string.IsNullOrEmpty(snap.CountWithSeconds);
+			return showingSeconds
+				? $"{L.T("متبقي :")} {Ltr(raw)} {L.T("للإقامة")}"
+				: $"{L.T("متبقي :")} {Ltr(raw)} {L.T("د")} {L.T("للإقامة")}";
+		}
+		return $"{L.T("متبقي :")} {Ltr(raw)}";
+	}
+
 	public void SetInfo(string name, string time, string count, string header, Color? color, bool message, string unit = "", bool audioPlaying = false)
 	{
 		if (TxtName.Text != name) TxtName.Text = name;
@@ -1010,6 +1108,7 @@ public sealed partial class WidgetWindow : Window
 	internal void Update(WidgetSnapshot snap)
 	{
 		_lastSnap = snap;
+		string remainingStr = FormatRemaining(snap);
 		string header = _style switch
 		{
 			"schedule" => L.T("مواقيت اليوم"),
@@ -1018,7 +1117,7 @@ public sealed partial class WidgetWindow : Window
 			"azkar" => L.T("منبه الأذكار"),
 			"fasting" => L.T("الصيام"),
 			"extras" => L.T("الأوقات الإضافية والقبلة"),
-			"timeline" => $"{snap.CityDisplay}  •  {snap.Name} ({DisplayCount(snap)})",
+			"timeline" => $"{snap.CityDisplay}  •  {snap.Name} ({remainingStr})",
 			_ => snap.Header
 		};
 		if (TxtHeader.Text != header) TxtHeader.Text = header;
@@ -1048,9 +1147,9 @@ public sealed partial class WidgetWindow : Window
 			case "pill":
 				if (_pillText != null && _pillCount != null)
 				{
-					string pt = string.IsNullOrEmpty(snap.Time) ? snap.Name : $"{snap.Name} • {snap.Time}";
+					string pt = string.IsNullOrEmpty(snap.Time) ? snap.Name : $"{snap.Name} • {Ltr(snap.Time)}";
 					if (_pillText.Text != pt) _pillText.Text = pt;
-					if (_pillCount.Text != countStr) _pillCount.Text = countStr;
+					if (_pillCount.Text != remainingStr) _pillCount.Text = remainingStr;
 					_pillCount.Foreground = ResolveCountBrush(snap.Color);
 				}
 				if (_pillBar != null)
@@ -1063,13 +1162,13 @@ public sealed partial class WidgetWindow : Window
 			case "schedule":
 				if (_schedCount != null)
 				{
-					string sc = $"{snap.Name}  {countStr}";
+					string sc = $"{snap.Name} • {remainingStr}";
 					if (_schedCount.Text != sc) _schedCount.Text = sc;
 					_schedCount.Foreground = ResolveCountBrush(snap.Color);
 				}
 				if (_schedBar != null)
 				{
-					_schedBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_schedBar.Visibility = (_s.WidgetShowProgress && !snap.IsMessage) ? Visibility.Visible : Visibility.Collapsed;
 					_schedBar.Value = pct;
 				}
 				if (snap.TodayTimes != null)
@@ -1120,11 +1219,11 @@ public sealed partial class WidgetWindow : Window
 						_lastIsDay = snap.IsDay;
 						_solarDot.Fill = snap.IsDay ? _dayBrush : _nightBrush;
 					}
-					string st = $"{snap.Name} • {countStr}";
+					string st = $"{snap.Name} • {remainingStr}";
 					if (_solarTitle.Text != st) _solarTitle.Text = st;
 					string sub = snap.TodayTimes != null
-						? $"{L.T("الشروق")} {Times.FormatTime(snap.TodayTimes["Sunrise"], snap.Use24Hour)}  •  {L.T("المغرب")} {Times.FormatTime(snap.TodayTimes["Maghrib"], snap.Use24Hour)}"
-						: snap.Time;
+						? $"{L.T("الشروق")} {Ltr(Times.FormatTime(snap.TodayTimes["Sunrise"], snap.Use24Hour))}  •  {L.T("المغرب")} {Ltr(Times.FormatTime(snap.TodayTimes["Maghrib"], snap.Use24Hour))}"
+						: Ltr(snap.Time);
 					if (_solarSub.Text != sub) _solarSub.Text = sub;
 				}
 				break;
@@ -1165,7 +1264,7 @@ public sealed partial class WidgetWindow : Window
 						string fc = Times.Fmt(f.Remaining);
 						if (_fastCount.Text != fc) _fastCount.Text = fc;
 						_fastBar.Value = Math.Clamp(f.Progress * 100.0, 0.0, 100.0);
-						string fs = $"{L.T("الإمساك")} {Times.FormatTime(f.Imsak, snap.Use24Hour)}  •  {L.T("المغرب")} {Times.FormatTime(f.Iftar, snap.Use24Hour)}";
+						string fs = $"{L.T("الإمساك")} {Ltr(Times.FormatTime(f.Imsak, snap.Use24Hour))}  •  {L.T("المغرب")} {Ltr(Times.FormatTime(f.Iftar, snap.Use24Hour))}";
 						if (_fastSub.Text != fs) _fastSub.Text = fs;
 					}
 					else
@@ -1181,7 +1280,7 @@ public sealed partial class WidgetWindow : Window
 				if (_edgeText != null)
 				{
 					string dhikrShort = _widgetDhikr.Text.Length > 38 ? _widgetDhikr.Text[..38] + "…" : _widgetDhikr.Text;
-					string edge = $"{snap.HijriDate}  •  {snap.Name} {snap.Time} ({countStr})  •  {dhikrShort}";
+					string edge = $"{snap.HijriDate}  •  {snap.Name} {Ltr(snap.Time)} ({remainingStr})  •  {dhikrShort}";
 					if (_edgeText.Text != edge) _edgeText.Text = edge;
 				}
 				break;
@@ -1228,7 +1327,7 @@ public sealed partial class WidgetWindow : Window
 				}
 				if (_tlBar != null)
 				{
-					_tlBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_tlBar.Visibility = (_s.WidgetShowProgress && !snap.IsMessage) ? Visibility.Visible : Visibility.Collapsed;
 					_tlBar.Value = pct;
 				}
 				if (_tlMeta != null)
@@ -1256,6 +1355,7 @@ public sealed partial class WidgetWindow : Window
 		ApplyAppearanceSettings();
 		base.AppWindow.Show(false);
 		WindowChrome.Apply(_hwnd);
+		if (_style == "azkar") base.DispatcherQueue.TryEnqueue(UpdateAzkarDynamicHeight);
 	}
 
 	public void Shutdown()

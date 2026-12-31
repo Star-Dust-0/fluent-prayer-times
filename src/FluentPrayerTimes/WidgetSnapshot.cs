@@ -29,4 +29,5 @@ internal sealed record WidgetSnapshot(
     IslamicCalc.ExtraTimes? Extras = null,
     double QiblaAngle = 0.0,
     string QiblaDirection = "",
-    double DistanceKm = 0.0);
+    double DistanceKm = 0.0,
+    Times.Phase Phase = Times.Phase.Next);
