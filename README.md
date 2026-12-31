@@ -7,7 +7,7 @@
 **Prayer times, the Hijri calendar and adhkar, in a native Windows 11 app.**
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2011-blue)
-![Version](https://img.shields.io/badge/version-2.1.0-orange)
+![Version](https://img.shields.io/badge/version-2.1.1-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
 [Website](https://star-dust-0.github.io/fluent-prayer-times/) · [Download](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) · [Features](#features) · [Screenshots](#screenshots) · [Install](#download-and-install)
@@ -45,7 +45,7 @@ A native Windows 10/11 prayer companion built with WinUI 3 and .NET 10: today's 
 
 ## Download and install
 
-The current version is **2.1.0**. Three Windows x64 downloads are on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) (or via the [official website](https://star-dust-0.github.io/fluent-prayer-times/)):
+The current version is **2.1.1**. Three Windows x64 downloads are on the [releases page](https://github.com/Star-Dust-0/fluent-prayer-times/releases/latest) (or via the [official website](https://star-dust-0.github.io/fluent-prayer-times/)):
 
 | File | Use it when |
 | --- | --- |

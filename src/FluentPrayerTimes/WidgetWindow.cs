@@ -939,7 +939,7 @@ public sealed partial class WidgetWindow : Window
 		CustomContent.FlowDirection = L.Flow;
 		TxtHeader.HorizontalAlignment = L.Rtl ? HorizontalAlignment.Right : HorizontalAlignment.Left;
 		TxtHeader.TextAlignment = L.Rtl ? TextAlignment.Right : TextAlignment.Left;
-		PrayerRow.HorizontalAlignment = HorizontalAlignment.Center;
+		PrayerRow.HorizontalAlignment = HorizontalAlignment.Stretch;
 		ToolTipService.SetToolTip(BtnPin, L.T("تثبيت فوق كل النوافذ"));
 		ToolTipService.SetToolTip(BtnHide, L.T("إخفاء"));
 		BtnStopWidgetAudio.Content = L.T("إيقاف الصوت");
@@ -989,15 +989,19 @@ public sealed partial class WidgetWindow : Window
 		return snap.Count;
 	}
 
-	public void SetInfo(string name, string time, string count, string header, Color? color, bool message, string unit = "")
+	public void SetInfo(string name, string time, string count, string header, Color? color, bool message, string unit = "", bool audioPlaying = false)
 	{
 		if (TxtName.Text != name) TxtName.Text = name;
 		if (TxtTime.Text != time) TxtTime.Text = time;
 		if (TxtCount.Text != count) TxtCount.Text = count;
 		if (TxtHeader.Text != header) TxtHeader.Text = header;
 		TxtCount.Foreground = ResolveCountBrush(color);
-		double fontSize = message ? 15.0 : (count.Length >= 8 ? 24.0 : 32.0);
+		double fontSize = message ? (count.Length > 16 ? 14.5 : 16.0)
+			: audioPlaying ? 22.0
+			: (count.Length >= 8 ? 24.0 : 32.0);
 		if (Math.Abs(TxtCount.FontSize - fontSize) > 0.1) TxtCount.FontSize = fontSize;
+		FlowDirection countFlow = message ? L.Flow : FlowDirection.LeftToRight;
+		if (TxtCount.FlowDirection != countFlow) TxtCount.FlowDirection = countFlow;
 		if (TxtUnit.Text != unit) TxtUnit.Text = unit;
 		Visibility unitVis = string.IsNullOrEmpty(unit) ? Visibility.Collapsed : Visibility.Visible;
 		if (TxtUnit.Visibility != unitVis) TxtUnit.Visibility = unitVis;
@@ -1025,8 +1029,8 @@ public sealed partial class WidgetWindow : Window
 		switch (_style)
 		{
 			case "classic":
-				SetInfo(snap.Name, snap.Time, countStr, snap.Header, snap.Color, snap.IsMessage, snap.Unit);
-				ClassicProgress.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+				SetInfo(snap.Name, snap.Time, countStr, snap.Header, snap.Color, snap.IsMessage, snap.Unit, snap.AudioPlaying);
+				ClassicProgress.Visibility = (_s.WidgetShowProgress && !snap.IsMessage) ? Visibility.Visible : Visibility.Collapsed;
 				ClassicProgress.Value = pct;
 				if (_s.WidgetShowMeta)
 				{
@@ -1051,7 +1055,7 @@ public sealed partial class WidgetWindow : Window
 				}
 				if (_pillBar != null)
 				{
-					_pillBar.Visibility = _s.WidgetShowProgress ? Visibility.Visible : Visibility.Collapsed;
+					_pillBar.Visibility = (_s.WidgetShowProgress && !snap.IsMessage) ? Visibility.Visible : Visibility.Collapsed;
 					_pillBar.Value = pct;
 				}
 				break;
